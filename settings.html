@@ -1,0 +1,98 @@
+<!doctype html><meta charset="utf-8">
+<style>
+  :root { color-scheme:light dark; --fg:#14141a; --card:rgba(255,255,255,.62); --bd:rgba(0,0,0,.1); --mut:#777; --ac:#7c8cff; }
+  @media (prefers-color-scheme:dark) { :root { --fg:#ececf2; --card:rgba(30,30,38,.55); --bd:rgba(255,255,255,.12); --mut:#999; } }
+  html, body { margin:0; height:100%; overflow:hidden; font:14px system-ui,sans-serif; color:var(--fg); background:rgba(0,0,0,.45); }
+  #bg { position:fixed; inset:-30px; background-size:cover; filter:blur(22px) brightness(.75) saturate(1.3); }
+  body > .c { position:relative; height:100%; display:grid; place-items:center; }
+  #card { width:min(440px,92%); max-height:92%; overflow:auto; box-sizing:border-box; padding:22px 24px; border-radius:20px;
+          background:var(--card); border:1px solid var(--bd); backdrop-filter:blur(30px) saturate(1.6);
+          box-shadow:0 20px 60px #0006, inset 0 1px 0 rgba(255,255,255,.15); animation:in .25s cubic-bezier(.2,.8,.2,1); }
+  @keyframes in { from { opacity:0; transform:translateY(10px) scale(.97); } }
+  h2 { margin:0 0 14px; font-weight:500; font-size:16px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:9px 0; }
+  .row > label { color:var(--mut); }
+  input[type=text] { width:200px; padding:7px 10px; border-radius:9px; border:1px solid var(--bd); background:transparent; color:var(--fg); font:inherit; outline:0; }
+  input[type=text]:focus { border-color:var(--ac); box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent); }
+  .seg { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
+  .seg button { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--bd); border-radius:8px; padding:5px 10px; transition:all .15s; }
+  .seg button.on { background:color-mix(in srgb,var(--ac) 25%,transparent); border-color:var(--ac); }
+  .sw { width:22px; height:22px; border-radius:50%; border:2px solid transparent; transition:transform .15s; } .sw:hover { transform:scale(1.15); } .sw.on { border-color:var(--fg); }
+  .tg { width:38px; height:22px; border-radius:11px; background:var(--bd); position:relative; transition:background .2s; }
+  .tg::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .2s; }
+  .tg.on { background:var(--ac); } .tg.on::after { transform:translateX(16px); }
+  .bt { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--bd); border-radius:8px; padding:5px 12px; }
+  .bt:hover { border-color:var(--ac); }
+  .hd { margin-top:10px; padding-top:12px; border-top:1px solid var(--bd); font-weight:500; }
+  small { display:block; margin-top:12px; color:var(--mut); }
+  .noanim * { animation:none!important; transition:none!important; }
+</style>
+<div id="bg"></div>
+<div class="c"><div id="card"><h2>Settings</h2><div id="f"></div>
+  <small id="info"></small>
+  <small>“Clear everything on exit” also deletes history, searches, the saved session and closed tabs, and stops them being written to disk.</small>
+  <small>Ctrl+B cycles layout · Esc closes · Ctrl+/ lists every shortcut · Ctrl+Shift+Del clears data now</small></div></div>
+<script>
+  const E = { ddg:'https://duckduckgo.com/?q=', g:'https://www.google.com/search?q=', b:'https://search.brave.com/search?q=' };
+  const F = [
+    ['name', 'Your name', 'text'],
+    ['layout', 'Layout', 'seg', [['keyboard','Keyboard only'],['top','Top'],['left','Left'],['right','Right']]],
+    ['theme', 'Theme', 'seg', [['system','Auto'],['light','Light'],['dark','Dark']]],
+    ['accent', 'Accent', 'color', ['#7c8cff','#ff7aa8','#4ade80','#fbbf24','#38bdf8','#c084fc']],
+    ['anim', 'Animations', 'toggle'],
+    ['engine', 'Search', 'seg', [[E.ddg,'DuckDuckGo'],[E.g,'Google'],[E.b,'Brave']]],
+    ['startup', 'On startup', 'seg', [['home','Home'],['restore','Restore tabs'],['page','Page']]],
+    ['startPage', 'Start page', 'text', { ph: 'https://…', max: 500, when: s => s.startup === 'page' }],
+    ['', 'Privacy', 'head'],
+    ['blockTrackers', 'Block trackers & ads', 'toggle'],
+    ['blockCookies', 'Block third-party cookies', 'toggle'],
+    ['stripParams', 'Strip tracking from links', 'toggle'],
+    ['httpsOnly', 'HTTPS only', 'toggle'],
+    ['saveHistory', 'Save browsing history', 'toggle'],
+    ['saveSearches', 'Save search history', 'toggle'],
+    ['', 'Browse or delete history', 'btn', 'history'],
+    ['wipe', 'Clear everything on exit', 'toggle'],
+  ];
+  const set = (k, v) => api.send('set', { [k]: v });
+  const ups = []; let built = false, timer;
+  function build() {
+    for (const [k, label, type, opts] of F) {
+      const row = document.createElement('div'); row.className = 'row';
+      if (type === 'head') { row.className = 'hd'; row.textContent = label; document.getElementById('f').append(row); continue; }
+      const l = document.createElement('label'); l.textContent = label; row.append(l);
+      let el;
+      if (type === 'btn') {
+        el = document.createElement('button'); el.className = 'bt'; el.textContent = 'Open (Ctrl+H)'; el.onclick = () => api.send(opts);
+      } else if (type === 'text') {
+        const o = opts || { ph: 'What should we call you?', max: 40 };
+        el = document.createElement('input'); el.type = 'text'; el.placeholder = o.ph; el.maxLength = o.max;
+        el.oninput = () => { clearTimeout(timer); timer = setTimeout(() => set(k, el.value.trim()), 450); };
+        ups.push(s => { if (document.activeElement !== el) el.value = s[k]; row.style.display = o.when && !o.when(s) ? 'none' : ''; });
+      } else if (type === 'toggle') {
+        el = document.createElement('div'); el.className = 'tg'; el.onclick = () => set(k, !el.classList.contains('on'));
+        ups.push(s => el.classList.toggle('on', s[k]));
+      } else {
+        el = document.createElement('div'); el.className = 'seg';
+        const bs = opts.map(o => {
+          const b = document.createElement('button'); const v = type === 'color' ? o : o[0];
+          if (type === 'color') { b.className = 'sw'; b.style.background = o; } else b.textContent = o[1];
+          b.onclick = () => set(k, v); b.dataset.v = v; el.append(b); return b;
+        });
+        ups.push(s => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(s[k]))));
+      }
+      row.append(el); document.getElementById('f').append(row);
+    }
+  }
+  api.onState(({ s, shot, blocked, eng, bl }) => {
+    document.getElementById('info').textContent = `${blocked} blocked this session · ${bl.toLocaleString()} tracker domains · ${eng === 'rust' ? 'Rust engine' : 'JS fallback (run npm run build:native)'}`;
+    document.documentElement.style.setProperty('--ac', s.accent);
+    document.body.classList.toggle('noanim', !s.anim);
+    if (shot !== undefined) {
+      document.getElementById('bg').style.backgroundImage = shot ? `url(${shot})` : '';
+      const c = document.getElementById('card'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
+    }
+    if (!built) { build(); built = true; }
+    ups.forEach(f => f(s));
+  });
+  document.onmousedown = e => { if (!document.getElementById('card').contains(e.target)) api.send('closeSettings'); };
+</script>

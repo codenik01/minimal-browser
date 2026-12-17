@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#111; --mut:#888; --sel:#eee; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --fg:#eee; --sel:#262626; } }
+  html, body { margin:0; background:transparent; font:14px/1.4 system-ui, sans-serif; color:var(--fg); overflow:hidden; }
+  #wrap { padding:12px; }
+  #card { background:color-mix(in srgb,var(--bg) 86%,transparent); border:1px solid color-mix(in srgb,var(--fg) 12%,transparent); backdrop-filter:blur(24px) saturate(1.5); border-radius:14px; box-shadow:0 10px 40px #0006; overflow:hidden; animation:in .16s cubic-bezier(.2,.8,.2,1); }
+  @keyframes in { from { opacity:0; transform:translateY(-8px) scale(.97); } }
+  .noanim * { animation:none!important; transition:none!important; }
+  #q { caret-color:var(--ac); }
+  #q, #ghost { width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:14px 16px; }
+  #q { border:0; outline:0; background:transparent; color:var(--fg); position:relative; }
+  #in { position:relative; }
+  #ghost { position:absolute; inset:0; pointer-events:none; white-space:pre; overflow:hidden; color:var(--mut); }
+  #ghost .t { visibility:hidden; }
+  #hint { position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:11px; color:var(--mut); border:1px solid var(--sel); border-radius:6px; padding:2px 7px; display:none; background:var(--bg); }
+  #list { display:none; max-height:260px; overflow:auto; border-top:1px solid var(--sel); }
+  .row { display:flex; gap:10px; padding:8px 16px; cursor:default; }
+  .row.on { background:var(--sel); box-shadow:inset 2px 0 var(--ac); }
+  .row span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:0 1 55%; }
+  .u { color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+</style>
+<div id="wrap"><div id="card"><div id="in"><div id="ghost"></div><input id="q" spellcheck="false" autocomplete="off"><span id="hint"></span></div><div id="list"></div></div></div>
+<script>
+  const q = document.getElementById('q'), list = document.getElementById('list'), wrap = document.getElementById('wrap');
+  const ghost = document.getElementById('ghost'), hint = document.getElementById('hint');
+  let tabs = [], cur = 0, nt = false, sel = -1, typed = false, vis = [], sug = null, seq = 0, hist = { pages: [], searches: [] }, hseq = 0;
+
+  function visible() {
+    if (!typed) return tabs;
+    const v = q.value.toLowerCase();
+    if (v.startsWith('/')) return [];
+    return tabs.filter(t => (t.title + ' ' + t.url).toLowerCase().includes(v));
+  }
+  // rows: open tabs first, then pages from browsing history, then earlier searches
+  function rows() {
+    const t = visible().map(x => ({ k: 'tab', i: x.i, title: (x.i === cur ? '• ' : '') + (x.title || x.url || 'New Tab'), url: x.url }));
+    if (!typed || !q.value.trim() || q.value.startsWith('/')) return t;
+    const seen = new Set(t.map(x => x.url));
+    return [...t,
+      ...hist.pages.filter(x => !seen.has(x.u)).map(x => ({ k: 'page', title: x.t || x.u, url: x.u })),
+      ...hist.searches.map(x => ({ k: 'search', title: '⌕ ' + x, q: x, url: 'search' }))];
+  }
+  function activate(r, alt) {
+    if (r.k === 'tab') api.tab(r.i); else api.go(r.k === 'search' ? r.q : r.url, alt);
+  }
+  async function updateHist() {
+    const v = q.value, my = ++hseq;
+    if (!typed || !v.trim() || v.startsWith('/')) { hist = { pages: [], searches: [] }; return; }
+    const r = await api.history(v);
+    if (my !== hseq) return;
+    hist = r || { pages: [], searches: [] }; render();
+  }
+  function render() {
+    vis = rows();
+    list.replaceChildren(...vis.map((t, k) => {
+      const d = document.createElement('div');
+      d.className = 'row' + (k === sel ? ' on' : '');
+      const a = document.createElement('span');
+      a.textContent = t.title;
+      const b = document.createElement('span');
+      b.className = 'u';
+      b.textContent = t.url.startsWith('data:') ? '' : t.url;
+      d.append(a, b);
+      d.onmousedown = e => activate(t, e.altKey);
+      return d;
+    }));
+    list.style.display = vis.length ? 'block' : 'none';
+    requestAnimationFrame(() => api.size(wrap.offsetHeight));
+  }
+
+  // Type-ahead: grey completion after the caret; Tab opens the suggested site directly.
+  function drawGhost() {
+    ghost.replaceChildren(); hint.style.display = 'none';
+    if (!sug || sel >= 0) return;
+    const v = q.value, t = document.createElement('span'), g = document.createElement('span');
+    t.className = 't'; t.textContent = v; g.textContent = sug.text.slice(v.length);
+    ghost.append(t, g);
+    hint.textContent = 'Tab → ' + new URL(sug.url).hostname.replace(/^www\./, '');
+    hint.style.display = 'block';
+  }
+  async function updateSug() {
+    const v = q.value, my = ++seq; sug = null;
+    if (typed && v && !/\s/.test(v) && !v.startsWith('/') && q.selectionStart === v.length) {
+      const r = await api.suggest(v);
+      if (my !== seq) return; // typed more while waiting
+      if (r && r.text.startsWith(v.toLowerCase())) sug = r;
+    }
+    drawGhost();
+  }
+
+  api.on(d => {
+    tabs = d.tabs; cur = d.cur; nt = d.nt; sel = -1; typed = !!d.prefill; sug = null; hist = { pages: [], searches: [] }; hseq++;
+    document.documentElement.style.setProperty('--ac', d.s.accent); document.body.classList.toggle('noanim', !d.s.anim);
+    const cd = document.getElementById('card'); cd.style.animation = 'none'; void cd.offsetWidth; cd.style.animation = '';
+    q.placeholder = nt ? 'new tab: url or search' : 'url, search, or /find';
+    q.value = d.prefill || d.url || '';
+    render(); q.focus();
+    if (d.prefill) { q.setSelectionRange(q.value.length, q.value.length); updateSug(); updateHist(); } else { q.select(); drawGhost(); }
+  });
+
+  q.addEventListener('input', () => { typed = true; sel = -1; render(); updateSug(); updateHist(); });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.shiftKey && sug && sel < 0) {
+      e.preventDefault(); api.go(sug.url, e.altKey);
+    } else if ((e.key === 'ArrowRight' || e.key === 'End') && sug && sel < 0 && q.selectionStart === q.value.length && sug.text.length > q.value.length) {
+      e.preventDefault(); q.value = sug.text; sel = -1; render(); updateSug(); updateHist();
+    } else if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
+      e.preventDefault(); if (vis.length) sel = (sel + 1) % vis.length; render(); drawGhost();
+    } else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) {
+      e.preventDefault(); if (vis.length) sel = (sel - 1 + vis.length) % vis.length; render(); drawGhost();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (sel >= 0 && vis[sel]) activate(vis[sel], e.altKey); else api.go(q.value, e.altKey);
+    }
+  });
+</script>

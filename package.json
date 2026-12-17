@@ -1,0 +1,15 @@
+{
+  "name": "minimal-browser",
+  "version": "1.0.0",
+  "description": "A tiny keyboard-driven private browser",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:native": "node scripts/build-native.js",
+    "update-blocklist": "node scripts/update-blocklist.js",
+    "test": "node test/store.test.js"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1"
+  }
+}

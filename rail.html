@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8">
+<style>
+  :root { color-scheme:light dark; --fg:#14141a; --gl:rgba(255,255,255,.5); --bd:rgba(0,0,0,.08); --ac:#7c8cff; }
+  @media (prefers-color-scheme:dark) { :root { --fg:#ececf2; --gl:rgba(255,255,255,.06); --bd:rgba(255,255,255,.09); } }
+  html, body { margin:0; height:100%; overflow:hidden; user-select:none; font:14px system-ui,sans-serif; color:var(--fg); }
+  body { background:linear-gradient(180deg,var(--gl),transparent); backdrop-filter:blur(30px) saturate(1.6); }
+  body.left { box-shadow:inset -1px 0 var(--bd); } body.right { box-shadow:inset 1px 0 var(--bd); } body.top { box-shadow:inset 0 -1px var(--bd); }
+  #r { position:relative; display:flex; align-items:center; gap:6px; padding:8px; height:100%; box-sizing:border-box; }
+  body:not(.top) #r { flex-direction:column; padding:10px 8px; }
+  #p { position:absolute; left:0; top:0; width:32px; height:32px; border-radius:10px;
+       background:color-mix(in srgb,var(--ac) 22%,transparent);
+       box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 55%,transparent), 0 0 16px color-mix(in srgb,var(--ac) 35%,transparent);
+       transition:transform .3s cubic-bezier(.3,1.3,.5,1); }
+  .t { position:relative; width:32px; height:32px; border-radius:10px; display:grid; place-items:center; flex:none; opacity:.55; transition:opacity .15s, transform .15s; }
+  .t:hover { opacity:1; transform:scale(1.1); } .t.on { opacity:1; }
+  .t img { width:16px; height:16px; border-radius:4px; }
+  .sp { flex:1; }
+  .t { font-size:12px; }
+  .noanim * { transition:none!important; animation:none!important; }
+</style>
+<div id="r"><div id="p"></div></div>
+<script>
+  const r = document.getElementById('r'), p = document.getElementById('p');
+  const L = t => t.url.startsWith('file:') ? '✦' : /^https?:/.test(t.url) ? new URL(t.url).hostname.replace('www.', '')[0].toUpperCase() : '•';
+  const mk = (c, txt, f, title) => { const d = document.createElement('div'); d.className = 't ' + c; d.textContent = txt; d.onclick = f; d.title = title || ''; return d; };
+  api.onState(({ s, tabs, cur }) => {
+    document.documentElement.style.setProperty('--ac', s.accent);
+    document.body.className = s.layout + (s.anim ? '' : ' noanim');
+    const els = tabs.map(t => {
+      const d = mk(t.i === cur ? 'on' : '', L(t), () => api.send('tab', t.i), t.title || t.url);
+      if (t.icon) { const im = new Image(); im.onload = () => d.replaceChildren(im); im.src = t.icon; }
+      d.onauxclick = e => { if (e.button === 1) api.send('closeTab', t.i); };
+      return d;
+    });
+    const sp = document.createElement('div'); sp.className = 'sp';
+    r.replaceChildren(p, ...els, sp, mk('', '</>', () => api.send('inspect'), 'Inspect / DevTools (F12)'), mk('', '+', () => api.send('new'), 'New tab (Ctrl+T)'), mk('', '⚙', () => api.send('settings'), 'Settings (Ctrl+,)'));
+    const a = els[cur]; if (a) p.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+  });
+</script>

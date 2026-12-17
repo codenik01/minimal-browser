@@ -1,0 +1,1 @@
+/Users/nikki/Downloads/minimal-browser/native/target/release/libminimal_native.dylib: /Users/nikki/Downloads/minimal-browser/native/build.rs /Users/nikki/Downloads/minimal-browser/native/data/blocklist.txt /Users/nikki/Downloads/minimal-browser/native/data/sites.txt /Users/nikki/Downloads/minimal-browser/native/src/lib.rs
