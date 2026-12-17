@@ -53,3 +53,5 @@ Desktop.ini
 
 # Debug
 npm-debug.log
+
+node_modules/
