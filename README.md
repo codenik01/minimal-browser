@@ -1,46 +1,38 @@
-# Minimal browser
+# Minimalist-Browser
+
+A small, keyboard-first, privacy-first browser on Electron (Chromium). No telemetry, no accounts, no ads, no feed.
+Measured: with the app idle for 30 s (home page open) Chromium's net-log shows **0 requests and 0 DNS lookups**.
 
 ```
 npm install
-npm run build:native   # optional but recommended: compiles the Rust engine (needs https://rustup.rs)
+npm run build:native     # optional, needs Rust (https://rustup.rs): fast tracker matching. Without it a JS twin is used.
 npm start
+npm run dist             # installers: AppImage+deb (Linux), NSIS+portable (Windows), dmg (macOS)
+npm test                 # 69 unit tests;  end-to-end: see test/electron/
 ```
-Without the Rust build everything still works through a pure-JS twin (`native/fallback.js`).
-The console prints which engine is active; Settings shows it too.
+Release notes and roadmap: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
-## Privacy (Settings → Privacy, all on except "clear on exit")
-- Blocks ~90k tracker/ad domains (third-party requests only, so sites keep working)
-- Blocks third-party cookies (Cookie header stripped, Set-Cookie dropped)
-- Strips tracking params (utm_*, fbclid, gclid, msclkid, …) from links
-- HTTPS-only with a "continue over HTTP" warning page
-- Sends Global Privacy Control + DNT, trims cross-site Referer to the origin
-- Plain-Chrome user agent, WebRTC local-IP hiding, spellcheck (Google dictionary download) off
-- Camera/mic ask first; location, notifications, USB/HID/serial always denied
-- Pages can't open mailto:/intent:/file: links
-- Optional: wipe cookies, cache, site data and learned sites on exit · Ctrl+Shift+Del wipes now
-- Refresh the list: `npm run update-blocklist` then `npm run build:native`
+**Portable mode:** create a file named `portable.flag` next to the app (or set `MINIMAL_DATA_DIR`) and all data lives in `./data`.
 
-## Errors, popups, external links
-- Certificate/TLS errors are a hard stop with no bypass. "Continue over HTTP" only appears when an HTTPS-upgraded site refuses the connection.
-- Offline, site-not-found, connection-failed, generic error and tab-crash pages (each with Try again / Reload).
-- Popups need a real click or keypress in the last 5 s; blocked ones are counted in the window title.
-- mailto:, tel:, magnet: and a few app links ask before opening, only after a real click. file:, javascript: and the rest are blocked.
+## What it does
+**Browsing:** command bar with search, type-ahead (`you` + Tab opens youtube.com) and suggestions from tabs, bookmarks, history and past searches · default / custom search engine · separate **Pages** and **Searches** history · bookmarks with folders, search, HTML import/export · tabs: pin, duplicate (keeps back/forward), mute + ♪ indicator, drag or keyboard reorder, sleeping tabs · recently closed + session restore (Home / Restore / fixed page) · downloads manager (progress, pause, cancel, open, show in folder, history, location) · find with match count · zoom · fullscreen · print · save page (HTML/PDF) · right-click Inspect Element · DevTools (F12 / Ctrl+Shift+I) · error, offline and crash pages · private tabs.
 
-## History, session, startup
-- **Two separate histories** (Ctrl+H): *Pages* you opened and *Searches* you typed in the bar. Each has its own search, per-item delete, range clear (hour / 24 h / 7 days / all) and its own on/off switch (Settings → Privacy).
-- Search-result pages (DuckDuckGo, Google, Brave, Bing…) are **not** stored as page visits, so clearing one history never leaves the other's data behind.
-- The command bar suggests open tabs, then pages from history, then earlier searches.
-- **Session**: open tabs are saved continuously. Settings → On startup: Home (default) / Restore tabs / a fixed page. Restored tabs stay unloaded (no network, no renderer) until you first switch to them. Ctrl+Shift+T reopens closed tabs, and that list survives restarts.
-- Data lives in the app-data folder as plain text: `history.jsonl`, `searches.jsonl`, `session.json`, `closed.json` (not encrypted; deleting an entry rewrites the file so it is really gone). "Clear everything on exit" stops all of it being written and deletes the files.
-- `npm test` runs the storage tests.
+**Privacy (all local):** tracker blocking (90k domains, third-party only) · third-party cookie blocking · tracking-parameter stripping · HTTPS-first with a fallback page · certificate errors are never bypassable · phishing-site warning (190k domains) and dangerous-download warnings/blocks · Global Privacy Control + DNT · cross-site Referer trimmed · WebRTC local-IP hiding · per-site permissions (camera, mic, location, notifications, clipboard) that always ask, with *block / block always / allow 1 hour / allow always*, kept per container · containers (Work / Shopping / Banking: separate cookies and logins) · private tabs (in-memory, nothing recorded, storage erased when the last one closes) · fingerprint reduction · per-site auto-clear on exit · your own block list · encrypted DNS (DoH) · proxy · **local privacy audit** (what each site requested vs what was blocked) · clear data by category · "clear everything on exit".
 
-## Type-ahead
-Type `you` in the command bar (Ctrl+L / Ctrl+T) or just start typing on the home page → grey `tube`
-appears. **Tab** opens youtube.com directly, **→** only completes the text, **Enter** searches what you typed.
-94 built-in sites (native/data/sites.txt) plus sites you visit, remembered locally in `sites.txt` in the app data folder.
+**Performance:** per-tab processes (Chromium) · lazy-loaded restored tabs · inactive tabs sleep after N minutes (not while playing, loading, being debugged or recently used) · task manager (Shift+Esc) · Rust hot paths.
 
-## Inspect
-Right-click → Inspect Element · F12 / Ctrl+Shift+I toggles DevTools · `</>` button in the side/top rail.
+## Shortcuts (Ctrl+/ shows them all)
+`Ctrl+L` command bar · `Ctrl+T` new tab · `Ctrl+W` close · `Ctrl+Shift+T` reopen · `Ctrl+H` history · `Ctrl+D` bookmark · `Ctrl+Shift+O` bookmarks · `Ctrl+J` downloads · `Ctrl+Shift+Y` privacy dashboard · `Ctrl+Shift+Delete` clear data · `Ctrl+Shift+N` private tab · `Ctrl+Shift+E` container tab · `Ctrl+Shift+P/M/D` pin / mute / duplicate · `Ctrl+Shift+PgUp/PgDn` move tab · `Shift+Esc` task manager · `Ctrl+P` print · `Ctrl+S` save · `Ctrl+,` settings · `Ctrl+B` layout · `F12` DevTools.
 
-## Rust
-`native/src/lib.rs`: request classification (eTLD+1 via the Public Suffix List + blocklist), URL cleaning, type-ahead.
+## Where data lives (plain text, not encrypted)
+`history.jsonl`, `searches.jsonl`, `session.json`, `closed.json`, `downloads.jsonl`, `permissions.json` are removed or never written with **Clear everything on exit**. `bookmarks.jsonl` and `settings.json` are yours and are never wiped.
+
+## Honest limits
+- **Privacy is reduction, not anonymity.** Your IP, account logins, timing and server-side tracking are unaffected. Private tabs limit what is stored *on this computer*, not what the network or sites see. Containers separate cookies/storage between identities; they do not hide who you are on a site you log in to.
+- **Fingerprinting:** core count, memory, language, screen size, canvas and WebGL strings are normalised in pages and cross-origin iframes. Fonts, audio, workers and server-side signals are not. Applies to *new* tabs.
+- **Phishing list only (190k domains).** The 2.6M-domain malware feed is not bundled (≈50 MB, ≈60 MB RAM); `npm run update-safety -- --malware` adds it. Lists are static until you refresh them; there is no live lookup.
+- **Not built:** split view, tab groups, reader mode, a Picture-in-Picture button, PWA install, per-container proxy, password manager/autofill (use your OS or an external manager), extensions, sync, an auto-updater (updates are manual by design; there is no update ping), DNS-over-TLS (Electron exposes only DoH), a certificate manager (the OS store is used), a bookmarks toolbar.
+- Time-range clearing applies to history, searches and downloads; cookies, site data and cache are always cleared completely.
+- Sleeping a tab discards its page state (scroll, unsent form text, back/forward); it reloads the URL when opened.
+- Settings → Spellcheck downloads dictionaries from Google when switched on; it is off by default.
+- Tested on **Linux x64** (Electron 45, headless X). Windows and macOS builds are configured but untested; installers are unsigned. DoH, geolocation, printing and real audio hardware were not exercised end to end.

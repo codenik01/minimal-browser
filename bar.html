@@ -25,7 +25,7 @@
 <script>
   const q = document.getElementById('q'), list = document.getElementById('list'), wrap = document.getElementById('wrap');
   const ghost = document.getElementById('ghost'), hint = document.getElementById('hint');
-  let tabs = [], cur = 0, nt = false, sel = -1, typed = false, vis = [], sug = null, seq = 0, hist = { pages: [], searches: [] }, hseq = 0;
+  let tabs = [], cur = 0, nt = false, sel = -1, typed = false, vis = [], sug = null, seq = 0, hist = { pages: [], searches: [], bookmarks: [] }, hseq = 0;
 
   function visible() {
     if (!typed) return tabs;
@@ -35,10 +35,12 @@
   }
   // rows: open tabs first, then pages from browsing history, then earlier searches
   function rows() {
-    const t = visible().map(x => ({ k: 'tab', i: x.i, title: (x.i === cur ? '• ' : '') + (x.title || x.url || 'New Tab'), url: x.url }));
+    const t = visible().map(x => ({ k: 'tab', i: x.i, title: (x.i === cur ? '• ' : '') + (x.tag ? '[' + x.tag + '] ' : '') + (x.pinned ? '◆ ' : '') + (x.muted ? '⊘ ' : x.audible ? '♪ ' : '') + (x.title || x.url || 'New Tab'), url: x.url }));
     if (!typed || !q.value.trim() || q.value.startsWith('/')) return t;
     const seen = new Set(t.map(x => x.url));
-    return [...t,
+    const bms = (hist.bookmarks || []).filter(x => !seen.has(x.u)).map(x => ({ k: 'bookmark', title: '★ ' + (x.t || x.u), url: x.u }));
+    bms.forEach(x => seen.add(x.url));
+    return [...t, ...bms,
       ...hist.pages.filter(x => !seen.has(x.u)).map(x => ({ k: 'page', title: x.t || x.u, url: x.u })),
       ...hist.searches.map(x => ({ k: 'search', title: '⌕ ' + x, q: x, url: 'search' }))];
   }
@@ -47,10 +49,10 @@
   }
   async function updateHist() {
     const v = q.value, my = ++hseq;
-    if (!typed || !v.trim() || v.startsWith('/')) { hist = { pages: [], searches: [] }; return; }
+    if (!typed || !v.trim() || v.startsWith('/')) { hist = { pages: [], searches: [], bookmarks: [] }; return; }
     const r = await api.history(v);
     if (my !== hseq) return;
-    hist = r || { pages: [], searches: [] }; render();
+    hist = r || { pages: [], searches: [], bookmarks: [] }; render();
   }
   function render() {
     vis = rows();
@@ -91,7 +93,7 @@
   }
 
   api.on(d => {
-    tabs = d.tabs; cur = d.cur; nt = d.nt; sel = -1; typed = !!d.prefill; sug = null; hist = { pages: [], searches: [] }; hseq++;
+    tabs = d.tabs; cur = d.cur; nt = d.nt; sel = -1; typed = !!d.prefill; sug = null; hist = { pages: [], searches: [], bookmarks: [] }; hseq++;
     document.documentElement.style.setProperty('--ac', d.s.accent); document.body.classList.toggle('noanim', !d.s.anim);
     const cd = document.getElementById('card'); cd.style.animation = 'none'; void cd.offsetWidth; cd.style.animation = '';
     q.placeholder = nt ? 'new tab: url or search' : 'url, search, or /find';

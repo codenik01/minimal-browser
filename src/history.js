@@ -10,6 +10,7 @@ const key = (r, kind) => { let k = KEYS.get(r); if (k === undefined) { k = (kind
 const words = q => q.toLowerCase().split(/\s+/).filter(Boolean);
 
 const SEARCH_HOSTS = new Set(['duckduckgo.com', 'www.google.com', 'www.bing.com', 'search.brave.com', 'www.startpage.com', 'yandex.com', 'search.yahoo.com', 'ecosia.org', 'www.ecosia.org']);
+const hostOf = u => { try { return new URL(u).hostname; } catch { return ''; } };
 function isSearchPage(u) {
   try { const x = new URL(u); return SEARCH_HOSTS.has(x.hostname) && (x.searchParams.has('q') || x.searchParams.has('text') || x.searchParams.has('p')); } catch { return false; }
 }
@@ -37,7 +38,7 @@ class History {
 
   // ── writing
   visit(url, title = '') {
-    if (url.length > 2048 || isSearchPage(url)) return 0;
+    if (url.length > 2048 || isSearchPage(url) || (this.extraHost && url.includes('?') && hostOf(url) === this.extraHost)) return 0;
     const r = this.v.put({ ts: Date.now(), u: url, t: title.slice(0, 300) });
     this._page(r); return r.id;
   }

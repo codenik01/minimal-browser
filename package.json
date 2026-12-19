@@ -1,15 +1,78 @@
 {
-  "name": "minimal-browser",
+  "name": "minimalist-browser",
   "version": "1.0.0",
-  "description": "A tiny keyboard-driven private browser",
+  "description": "Minimalist-Browser: a tiny, keyboard-first, privacy-first browser by Privosafe",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "build:native": "node scripts/build-native.js",
     "update-blocklist": "node scripts/update-blocklist.js",
-    "test": "node test/store.test.js"
+    "update-safety": "node scripts/update-safety.js",
+    "test": "node test/store.test.js && node test/bookmarks.test.js && node test/modules.test.js",
+    "dist": "electron-builder",
+    "pack": "electron-builder --dir"
   },
   "devDependencies": {
-    "electron": "^45.8.1"
-  }
+    "electron": "45.8.2",
+    "electron-builder": "^25.1.8"
+  },
+  "license": "MIT",
+  "author": "Privosafe",
+  "build": {
+    "appId": "com.privosafe.minimalist-browser",
+    "productName": "Minimalist-Browser",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "page-preload.js",
+      "*.html",
+      "ui.css",
+      "src/**",
+      "data/**",
+      "native/index.js",
+      "native/fallback.js",
+      "native/data/**",
+      "native/*.node",
+      "!**/*.md",
+      "!native/target",
+      "!native/src",
+      "!test",
+      "!scripts",
+      "fonts/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "native/*.node"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network;WebBrowser",
+      "icon": "build/icon.png",
+      "executableName": "minimalist-browser",
+      "synopsis": "Minimalist, private web browser"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png"
+    }
+  },
+  "productName": "Minimalist-Browser"
 }

@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="ui.css">
+<div id="bg"></div>
+<div class="c"><div id="card" role="dialog" aria-label="Task manager">
+  <div class="top"><span class="title">Task manager</span><small class="mut" id="auto"></small></div>
+  <div id="list"></div>
+  <div class="bar"><small class="mut" id="other"></small><small class="mut" id="total"></small></div>
+</div></div>
+<script>
+  const $ = id => document.getElementById(id), list = $('list'); let timer;
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const mb = n => n >= 1024 ? (n / 1024).toFixed(1) + ' GB' : n + ' MB';
+  async function load() {
+    const r = await api.tm('list'); if (!r) return;
+    const nodes = r.rows.map(t => {
+      const row = mk('div', 'row'), g = mk('div', 'grow');
+      g.append(Object.assign(mk('div', 'ell', (t.active ? '• ' : '') + (t.pinned ? '◆ ' : '') + (t.tag ? `[${t.tag}] ` : '') + (t.title || t.url || 'New Tab')), { title: t.url }));
+      const m = mk('div', 'num', t.sleeping ? 'sleeping' : mb(t.mem)); m.style.width = '84px'; if (t.sleeping) m.classList.add('mut');
+      const c = mk('div', 'num', t.sleeping ? '' : t.cpu + ' %'); c.style.width = '56px';
+      const b = mk('button', 'bt', 'Sleep'); b.disabled = t.sleeping || t.active; b.title = t.active ? 'The tab you are viewing stays awake' : 'Free this tab’s memory; it reloads when you open it';
+      b.setAttribute('aria-label', 'Put to sleep: ' + (t.title || t.url)); b.onclick = async () => { await api.tm('sleep', t.i); load(); };
+      row.append(g, m, c, b); return row;
+    });
+    const hd = mk('div', 'row mut'); hd.append(Object.assign(mk('div', 'grow', 'Tab'), {}), Object.assign(mk('div', 'num', 'Memory'), { style: 'width:84px' }), Object.assign(mk('div', 'num', 'CPU'), { style: 'width:56px' }), Object.assign(mk('div', '', ''), { style: 'width:62px' }));
+    list.replaceChildren(hd, ...nodes);
+    const tabMem = r.rows.reduce((a, t) => a + t.mem, 0);
+    $('other').textContent = `Browser, GPU and UI processes (${r.other.n}): ${mb(r.other.mem)} · ${r.other.cpu} % CPU`;
+    $('total').textContent = `Total ${mb(tabMem + r.other.mem)} · ${r.rows.filter(t => t.sleeping).length} sleeping`;
+    $('auto').textContent = r.discardAfter ? `Inactive tabs sleep after ${r.discardAfter} min (Settings)` : 'Automatic sleeping is off (Settings)';
+  }
+  api.onState(({ s, shot }) => {
+    document.documentElement.style.setProperty('--ac', s.accent); document.body.classList.toggle('noanim', !s.anim);
+    if (shot === undefined) return;
+    $('bg').style.backgroundImage = shot ? `url(${shot})` : ''; load(); clearInterval(timer); timer = setInterval(load, 2000);
+  });
+  document.onmousedown = e => { if (!$('card').contains(e.target)) { clearInterval(timer); api.send('closePanel'); } };
+</script>

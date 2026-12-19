@@ -9,6 +9,10 @@
   input { margin-top:22px; width:min(420px,80vw); padding:10px 4px; border:0; border-bottom:1px solid color-mix(in srgb,var(--fg) 20%,transparent); background:transparent; color:var(--fg); font:inherit; text-align:center; outline:0; }
   input:focus { border-color:var(--ac); }
   #hint { margin-top:10px; opacity:.35; font-size:12px; }
+  @font-face { font-family:'Instrument Serif'; font-style:normal; font-weight:400; src:url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2'); font-display:swap; }
+  @font-face { font-family:'Instrument Serif'; font-style:italic; font-weight:400; src:url(fonts/instrument-serif-latin-400-italic.woff2) format('woff2'); font-display:swap; }
+  footer { position:fixed; left:0; right:0; bottom:22px; text-align:center; font:17px/1 'Instrument Serif', Georgia, 'Times New Roman', serif; letter-spacing:.02em; color:var(--fg); opacity:.62; user-select:none; pointer-events:none; }
+  footer i { opacity:.75; margin-right:.3em; } footer b { font-weight:400; font-size:1.18em; letter-spacing:.04em; color:var(--fg); }
 </style>
 <main>
   <div id="clock"></div>
@@ -16,6 +20,7 @@
   <input id="q" placeholder="Search or type a site" autocomplete="off" spellcheck="false" autofocus>
   <div id="hint">Ctrl+L · Ctrl+T · Ctrl+,</div>
 </main>
+<footer aria-label="by Privosafe"><i>by</i><b>Privosafe</b></footer>
 <script>
   const P = new URLSearchParams(location.search), name = (P.get('name') || '').trim(), h = new Date().getHours();
   document.documentElement.style.setProperty('--ac', P.get('accent') || '#7c8cff');

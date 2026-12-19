@@ -1,0 +1,87 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="ui.css">
+<div id="bg"></div>
+<div class="c"><div id="card" role="dialog" aria-label="Privacy dashboard">
+  <div class="top"><span class="title">Privacy dashboard</span><small class="mut" id="eng"></small></div>
+  <div class="scroll" id="body">
+    <div class="sec">Protection level</div>
+    <div class="chips" id="levels"></div>
+    <div class="note" id="lvnote"></div>
+
+    <div class="sec">What a site asked for, and what was blocked</div>
+    <div class="top"><select id="site" aria-label="Site"></select><span class="mut" id="since">Counted since this app started. Kept in memory only.</span></div>
+    <div class="chips" id="counts"></div>
+    <table id="hosts"><thead><tr><th>Third-party host</th><th class="num">Allowed</th><th class="num">Blocked</th></tr></thead><tbody></tbody></table>
+    <div class="note">Private tabs are counted too, in memory only, and never saved.</div>
+
+    <div class="sec">Site permissions</div>
+    <div id="perms"></div>
+    <div class="note">Camera, microphone, location, notifications and clipboard-read always ask first. Everything else (sensors, USB, storage-access…) is denied. Decisions are kept per container.</div>
+    <button class="bt" id="rperm">Forget all permission decisions</button>
+
+    <div class="sec">Always clear these sites’ data when the app closes</div>
+    <textarea id="auto" placeholder="example.com&#10;tracker-heavy-site.net" aria-label="Sites to clear on exit"></textarea>
+    <div class="note">One domain per line. Cookies and storage for the site and its subdomains are removed in every container.</div>
+
+    <div class="sec">Block these domains everywhere (your own filter)</div>
+    <textarea id="blk" placeholder="ads.example.com&#10;metrics.example.net" aria-label="Domains to block"></textarea>
+
+    <div class="sec" id="clearsec">Clear browsing data</div>
+    <div id="cats"></div>
+    <div class="top" style="margin-top:8px"><select id="range" aria-label="Time range"><option value="hour">Last hour</option><option value="day">Last 24 hours</option><option value="week">Last 7 days</option><option value="all" selected>All time</option></select><button id="clear" class="bt danger">Clear</button><span class="mut" id="cmsg"></span></div>
+    <div class="note">The time range applies to history, searches and downloads. Cookies, site data and cache are always cleared completely. Bookmarks and settings are never touched.</div>
+  </div>
+</div></div>
+<script>
+  const $ = id => document.getElementById(id);
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const PRES = { relaxed: { blockCookies: false, fingerprint: false, wipe: false }, standard: { blockCookies: true, fingerprint: true, wipe: false }, strict: { blockCookies: true, fingerprint: true, wipe: true } };
+  const NOTE = { relaxed: 'Trackers blocked, HTTPS first, GPC. Third-party cookies allowed and no fingerprint reduction, for maximum compatibility.', standard: 'Trackers and third-party cookies blocked, tracking links cleaned, HTTPS first, fingerprint reduction on new tabs.', strict: 'Everything in Standard, plus all data is erased when the app closes and encrypted DNS (automatic) is enabled. You will be signed out of sites on every launch.' };
+  const LABEL = { tracker: 'Trackers blocked', custom: 'Your filter blocked', req3: 'Third-party requests allowed', cookie: 'Cookie exchanges blocked', param: 'Tracking parameters removed', upgrade: 'Upgraded to HTTPS', perm: 'Permission requests refused', malware: 'Dangerous pages stopped' };
+  const PERM = { media: 'Camera / microphone', geolocation: 'Location', notifications: 'Notifications', 'clipboard-read': 'Read clipboard', midi: 'MIDI', midiSysex: 'MIDI' };
+  const CATS = [['cookies', 'Cookies and site data', 1], ['cache', 'Cached files', 1], ['history', 'Browsing history', 1], ['searches', 'Search history', 0], ['downloads', 'Download list', 0], ['closed', 'Recently closed tabs', 0], ['permissions', 'Site permissions', 0], ['audit', 'This audit', 0]];
+  let data = null, site = '', armed = false, timer;
+
+  function level(s) { for (const [k, v] of Object.entries(PRES)) if (Object.entries(v).every(([a, b]) => s[a] === b) && s.blockTrackers && s.httpsOnly && s.stripParams) return k; return 'custom'; }
+  async function load() {
+    data = await api.pv('data'); if (!data) return;
+    const lv = level(data.s);
+    $('levels').replaceChildren(...['relaxed', 'standard', 'strict'].map(k => { const b = mk('button', 'bt' + (lv === k ? ' on' : ''), k[0].toUpperCase() + k.slice(1)); b.setAttribute('aria-pressed', lv === k); b.onclick = async () => { await api.pv('level', k); load(); }; return b; }), ...(lv === 'custom' ? [mk('span', 'chip', 'Custom')] : []));
+    $('lvnote').textContent = NOTE[lv] || 'Your own mix of settings (Settings → Privacy).';
+    $('eng').textContent = `${data.eng === 'rust' ? 'Rust engine' : 'JS engine'} · ${data.bl.toLocaleString()} tracker domains · ${data.phish.toLocaleString()} dangerous domains`;
+    let rep = data.current;
+    const names = [...new Set([data.current.site, ...data.sites.map(x => x.site)].filter(Boolean))];
+    if (document.activeElement !== $('site')) { $('site').replaceChildren(...names.map(n => Object.assign(mk('option', '', n === data.current.site ? n + '  (this tab)' : n), { value: n }))); $('site').value = site && names.includes(site) ? site : data.current.site; }
+    site = $('site').value || data.current.site;
+    if (site && site !== data.current.site) rep = await api.pv('report', site);
+    $('counts').replaceChildren(...Object.keys(LABEL).filter(k => rep.n[k]).map(k => { const c = mk('span', 'chip'); c.append(mk('b', '', rep.n[k]), document.createTextNode(LABEL[k])); return c; }));
+    if (!$('counts').children.length) $('counts').append(mk('span', 'mut', site ? 'Nothing recorded for this site yet.' : 'Open a website to see what it asked for.'));
+    $('hosts').querySelector('tbody').replaceChildren(...rep.hosts.map(h => { const r = mk('tr'); r.append(mk('td', '', h.host), mk('td', 'num', h.allowed), mk('td', 'num', h.blocked)); return r; }));
+    $('hosts').style.display = rep.hosts.length ? '' : 'none';
+    const pr = data.perms.map(p => {
+      const row = mk('div', 'row'), g = mk('div', 'grow');
+      g.append(mk('div', 'ell', `${p.origin.replace(/^https?:\/\//, '')} · ${PERM[p.perm] || p.perm}`), mk('div', 'mut', `${p.v === 'allow' ? 'Allowed' : 'Blocked'}${p.kind === 'temporary' ? ' until ' + new Date(p.exp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ' always'} · ${p.container}`));
+      const b = mk('button', 'bt', 'Revoke'); b.setAttribute('aria-label', 'Revoke ' + p.origin); b.onclick = async () => { await api.pv('revoke', p.part, p.origin, p.perm); load(); };
+      row.append(g, b); return row;
+    });
+    $('perms').replaceChildren(...(pr.length ? pr : [mk('div', 'mut', 'No saved decisions. Sites ask when they need something.')]));
+    for (const [id, k] of [['auto', 'autoClear'], ['blk', 'customBlock']]) if (document.activeElement !== $(id)) $(id).value = data.s[k] || '';
+  }
+  $('site').onchange = () => { site = $('site').value; load(); };
+  $('rperm').onclick = async () => { await api.pv('resetPerms'); load(); };
+  let t1; for (const [id, k] of [['auto', 'autoClear'], ['blk', 'customBlock']]) $(id).oninput = () => { clearTimeout(t1); t1 = setTimeout(() => api.send('set', { [k]: $(id).value }), 500); };
+  $('cats').replaceChildren(...CATS.map(([id, label, on]) => { const l = mk('label', 'ck'); const c = document.createElement('input'); c.type = 'checkbox'; c.id = 'c_' + id; c.checked = !!on; l.append(c, document.createTextNode(label)); return l; }));
+  $('clear').onclick = async () => {
+    const b = $('clear'), cats = CATS.filter(([id]) => $('c_' + id).checked).map(x => x[0]);
+    if (!cats.length) { $('cmsg').textContent = 'Choose something to clear.'; return; }
+    if (!armed) { armed = true; b.classList.add('arm'); b.textContent = 'Click again to clear'; setTimeout(() => { armed = false; b.classList.remove('arm'); b.textContent = 'Clear'; }, 3500); return; }
+    armed = false; b.classList.remove('arm'); b.textContent = 'Clear';
+    await api.pv('clear', cats, $('range').value); $('cmsg').textContent = 'Cleared: ' + CATS.filter(([id]) => cats.includes(id)).map(x => x[1].toLowerCase()).join(', ') + '.'; load();
+  };
+  api.onState(({ s, shot, arg }) => {
+    document.documentElement.style.setProperty('--ac', s.accent); document.body.classList.toggle('noanim', !s.anim);
+    if (shot === undefined) return;
+    $('bg').style.backgroundImage = shot ? `url(${shot})` : ''; site = ''; $('cmsg').textContent = ''; load(); clearInterval(timer); timer = setInterval(load, 2500);
+    if (arg && arg.clear) setTimeout(() => $('clearsec').scrollIntoView(), 50);
+  });
+  document.onmousedown = e => { if (!$('card').contains(e.target)) { clearInterval(timer); api.send('closePanel'); } };
+</script>

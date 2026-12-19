@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="ui.css">
+<div id="bg"></div>
+<div class="c"><div id="card" role="dialog" aria-label="Downloads">
+  <div class="top"><span class="title">Downloads</span><select id="rg" aria-label="Time range"><option value="hour">Last hour</option><option value="day">Last 24 hours</option><option value="week">Last 7 days</option><option value="all" selected>All time</option></select><button id="clr" class="bt danger">Clear list</button></div>
+  <div id="list" role="list"></div>
+  <div class="bar"><small class="mut" id="dir"></small><small class="mut">Clearing the list never deletes files.</small></div>
+</div></div>
+<script>
+  const $ = id => document.getElementById(id), list = $('list');
+  let items = [], dir = '', sel = -1, armed = false, timer;
+  const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
+  const when = ts => { const d = new Date(ts); return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const host = u => { try { return new URL(u).hostname; } catch { return ''; } };
+  async function load() { const r = await api.dl('list'); if (!r) return; items = r.items.slice(0, 200); dir = r.dir; draw(); clearTimeout(timer); if (items.some(i => i.state === 'progressing')) timer = setTimeout(load, 1000); }
+  function sub(it) {
+    const size = it.size > 0 ? fmt(it.size) : 'unknown size';
+    if (it.state === 'progressing') return `${fmt(it.recv)} of ${size}${it.size > 0 ? ' · ' + Math.round(it.recv / it.size * 100) + '%' : ''}`;
+    if (it.state === 'paused') return `Paused · ${fmt(it.recv)} of ${size}`;
+    if (it.state === 'completed') return `${size} · ${when(it.ts)}${it.exists === false ? ' · file moved or deleted' : ''}`;
+    if (it.state === 'blocked') return 'Blocked: known dangerous site';
+    return (it.state === 'cancelled' ? 'Cancelled' : 'Interrupted') + ' · ' + when(it.ts);
+  }
+  function draw() {
+    $('dir').textContent = 'Saving to: ' + dir;
+    const nodes = items.map((it, k) => {
+      const row = mk('div', 'row' + (k === sel ? ' on' : '')); row.setAttribute('role', 'listitem');
+      const g = mk('div', 'grow'); g.append(Object.assign(mk('div', 'ell', it.name), { title: it.url }), mk('div', 'mut ell', sub(it) + (host(it.url) ? ' · ' + host(it.url) : '')));
+      if (it.state === 'progressing' || it.state === 'paused') { const p = mk('progress'); if (it.size > 0) { p.max = it.size; p.value = it.recv; } g.append(p); }
+      const act = mk('div', 'act'), b = (t, op, label) => { const x = mk('button', 'bt', t); x.setAttribute('aria-label', label + ': ' + it.name); x.onclick = async e => { e.stopPropagation(); await api.dl('act', it.id, op); load(); }; return x; };
+      if (it.state === 'progressing') act.append(b('Pause', 'pause', 'Pause'), b('Cancel', 'cancel', 'Cancel'));
+      else if (it.state === 'paused') act.append(b('Resume', 'resume', 'Resume'), b('Cancel', 'cancel', 'Cancel'));
+      else if (it.state === 'completed') { if (it.exists !== false) act.append(b('Open', 'open', 'Open'), b('Show in folder', 'show', 'Show in folder')); act.append(b('Remove', 'remove', 'Remove from list')); }
+      else act.append(b('Remove', 'remove', 'Remove from list'));
+      row.append(g, act); row.onclick = () => { sel = k; draw(); }; return row;
+    });
+    if (!nodes.length) nodes.push(mk('div', 'empty', 'No downloads yet.'));
+    list.replaceChildren(...nodes);
+  }
+  $('clr').onclick = async () => {
+    const b = $('clr'); if (!armed) { armed = true; b.classList.add('arm'); b.textContent = 'Click again to clear'; setTimeout(() => { armed = false; b.classList.remove('arm'); b.textContent = 'Clear list'; }, 3500); return; }
+    armed = false; b.classList.remove('arm'); b.textContent = 'Clear list'; await api.dl('clear', $('rg').value); load();
+  };
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, items.length - 1); draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); draw(); }
+    else if (e.key === 'Enter' && sel >= 0 && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); const it = items[sel]; if (it.state === 'completed') api.dl('act', it.id, 'open'); }
+    else if (e.key === 'Delete' && sel >= 0) { e.preventDefault(); api.dl('act', items[sel].id, 'remove').then(load); }
+  });
+  api.onEvent('dl', load);
+  api.onState(({ s, shot }) => {
+    document.documentElement.style.setProperty('--ac', s.accent); document.body.classList.toggle('noanim', !s.anim);
+    if (shot === undefined) return;
+    $('bg').style.backgroundImage = shot ? `url(${shot})` : ''; sel = -1; load();
+  });
+  document.onmousedown = e => { if (!$('card').contains(e.target)) api.send('closePanel'); };
+</script>

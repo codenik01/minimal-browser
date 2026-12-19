@@ -13,7 +13,7 @@ class SessionStore {
     try { const c = JSON.parse(fs.readFileSync(this.cfile, 'utf8')); if (Array.isArray(c)) this.closed = c.filter(x => okURL(x.u)).slice(-25); } catch {}
     try {
       const d = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      const tabs = (Array.isArray(d.tabs) ? d.tabs : []).slice(0, 100).map(x => ({ u: okURL(x.u) ? x.u : '', t: typeof x.t === 'string' ? x.t.slice(0, 200) : '' }));
+      const tabs = (Array.isArray(d.tabs) ? d.tabs : []).slice(0, 100).map(x => ({ u: okURL(x.u) ? x.u : '', t: typeof x.t === 'string' ? x.t.slice(0, 200) : '', p: x.p ? 1 : 0, c: typeof x.c === 'string' ? x.c.slice(0, 20) : '' }));
       if (!tabs.length) return null;
       return { tabs, cur: Math.min(Math.max(+d.cur || 0, 0), tabs.length - 1) };
     } catch { return null; }
@@ -27,9 +27,9 @@ class SessionStore {
     if (!this.persist || !this.snap || !this.snap.tabs.length) return;
     try { writeAtomic(this.file, JSON.stringify(this.snap)); } catch {}
   }
-  pushClosed(u, t) {
+  pushClosed(u, t, c) {
     if (!okURL(u)) return;
-    this.closed.push({ u, t: String(t || '').slice(0, 200), ts: Date.now() });
+    this.closed.push({ u, t: String(t || '').slice(0, 200), c: String(c || '').slice(0, 20), ts: Date.now() });
     if (this.closed.length > 25) this.closed.shift();
     this._saveClosed();
   }

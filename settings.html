@@ -30,7 +30,7 @@
 <div id="bg"></div>
 <div class="c"><div id="card"><h2>Settings</h2><div id="f"></div>
   <small id="info"></small>
-  <small>“Clear everything on exit” also deletes history, searches, the saved session and closed tabs, and stops them being written to disk.</small>
+  <small>“Clear everything on exit” also deletes history, searches, the saved session and closed tabs, and stops them being written to disk. Bookmarks are never deleted by it.</small>
   <small>Ctrl+B cycles layout · Esc closes · Ctrl+/ lists every shortcut · Ctrl+Shift+Del clears data now</small></div></div>
 <script>
   const E = { ddg:'https://duckduckgo.com/?q=', g:'https://www.google.com/search?q=', b:'https://search.brave.com/search?q=' };
@@ -43,15 +43,35 @@
     ['engine', 'Search', 'seg', [[E.ddg,'DuckDuckGo'],[E.g,'Google'],[E.b,'Brave']]],
     ['startup', 'On startup', 'seg', [['home','Home'],['restore','Restore tabs'],['page','Page']]],
     ['startPage', 'Start page', 'text', { ph: 'https://…', max: 500, when: s => s.startup === 'page' }],
+    ['homepage', 'Homepage for new tabs', 'text', { ph: 'blank = built-in page', max: 500 }],
+    ['engineCustom', 'Custom search', 'text', { ph: 'https://example.com/?q=%s', max: 300 }],
+    ['zoom', 'Page zoom', 'seg', [[0,'100%'],[0.5,'110%'],[1,'120%'],[2,'145%']]],
+    ['spellcheck', 'Spellcheck (downloads dictionaries)', 'toggle'],
+    ['', 'Downloads', 'head'],
+    ['downloadDir', 'Download folder', 'text', { ph: 'Default: your Downloads folder', max: 500 }],
+    ['', 'Pick a folder', 'btn', ['pickdir', 'Choose…']],
+    ['askDownload', 'Ask where to save each file', 'toggle'],
+    ['', 'Downloads list', 'btn', ['downloads', 'Open (Ctrl+J)']],
+    ['', 'Performance', 'head'],
+    ['discardAfter', 'Sleep inactive tabs after', 'seg', [[0,'Never'],[10,'10 min'],[30,'30 min'],[60,'1 h']]],
+    ['', 'Memory and CPU per tab', 'btn', ['tasks', 'Open (Shift+Esc)']],
+    ['', 'Network', 'head'],
+    ['doh', 'Encrypted DNS (DoH)', 'seg', [['off','Off'],['automatic','Auto'],['secure','Always']]],
+    ['dohTemplate', 'DoH server', 'text', { ph: 'https://cloudflare-dns.com/dns-query', max: 300 }],
+    ['proxy', 'Proxy', 'text', { ph: 'socks5://127.0.0.1:9050   (blank = system)', max: 200 }],
     ['', 'Privacy', 'head'],
+    ['fingerprint', 'Reduce fingerprinting (new tabs)', 'toggle'],
+    ['', 'What sites asked for, permissions, clear data', 'btn', ['privacy', 'Dashboard (Ctrl+Shift+Y)']],
     ['blockTrackers', 'Block trackers & ads', 'toggle'],
     ['blockCookies', 'Block third-party cookies', 'toggle'],
     ['stripParams', 'Strip tracking from links', 'toggle'],
     ['httpsOnly', 'HTTPS only', 'toggle'],
     ['saveHistory', 'Save browsing history', 'toggle'],
     ['saveSearches', 'Save search history', 'toggle'],
-    ['', 'Browse or delete history', 'btn', 'history'],
+    ['', 'Browse or delete history', 'btn', ['history', 'Open (Ctrl+H)']],
+    ['', 'Organise bookmarks', 'btn', ['bookmarks', 'Open (Ctrl+Shift+O)']],
     ['wipe', 'Clear everything on exit', 'toggle'],
+    ['', 'Reset all settings (keeps your data)', 'btn', ['reset', 'Reset']],
   ];
   const set = (k, v) => api.send('set', { [k]: v });
   const ups = []; let built = false, timer;
@@ -62,7 +82,7 @@
       const l = document.createElement('label'); l.textContent = label; row.append(l);
       let el;
       if (type === 'btn') {
-        el = document.createElement('button'); el.className = 'bt'; el.textContent = 'Open (Ctrl+H)'; el.onclick = () => api.send(opts);
+        el = document.createElement('button'); el.className = 'bt'; el.textContent = opts[1]; el.onclick = () => api.send(opts[0]);
       } else if (type === 'text') {
         const o = opts || { ph: 'What should we call you?', max: 40 };
         el = document.createElement('input'); el.type = 'text'; el.placeholder = o.ph; el.maxLength = o.max;

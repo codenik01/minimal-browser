@@ -15,6 +15,12 @@
   .t:hover { opacity:1; transform:scale(1.1); } .t.on { opacity:1; }
   .t img { width:16px; height:16px; border-radius:4px; }
   .sp { flex:1; }
+  .t.pin::after { content:''; position:absolute; top:3px; right:3px; width:5px; height:5px; border-radius:50%; background:var(--ac); }
+  .bd { position:absolute; right:-2px; bottom:-2px; min-width:13px; height:13px; line-height:13px; text-align:center; font-size:9px; border-radius:7px; background:var(--ac); color:#fff; }
+  .bd.mu { background:#888; } .t.zz { opacity:.45; }
+  .sep { flex:none; background:var(--bd); } body.top .sep { width:1px; height:18px; margin:0 2px; } body:not(.top) .sep { height:1px; width:18px; margin:2px 0; }
+  .t.over { box-shadow:0 0 0 2px var(--ac); } .t.drag { opacity:.3; }
+  .t:focus-visible { outline:2px solid var(--ac); outline-offset:1px; }
   .t { font-size:12px; }
   .noanim * { transition:none!important; animation:none!important; }
 </style>
@@ -22,18 +28,34 @@
 <script>
   const r = document.getElementById('r'), p = document.getElementById('p');
   const L = t => t.url.startsWith('file:') ? '✦' : /^https?:/.test(t.url) ? new URL(t.url).hostname.replace('www.', '')[0].toUpperCase() : '•';
-  const mk = (c, txt, f, title) => { const d = document.createElement('div'); d.className = 't ' + c; d.textContent = txt; d.onclick = f; d.title = title || ''; return d; };
+  const mk = (c, txt, f, title) => { const d = document.createElement('div'); d.className = 't ' + c; d.textContent = txt; d.onclick = f; d.title = title || ''; d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', title || txt); d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(e); } }; return d; };
+  let dragFrom = -1;
   api.onState(({ s, tabs, cur }) => {
     document.documentElement.style.setProperty('--ac', s.accent);
     document.body.className = s.layout + (s.anim ? '' : ' noanim');
+    const flags = t => [t.tag && t.tag, t.pinned && 'pinned', t.zz && 'sleeping', t.muted ? 'muted' : t.audible && 'playing audio'].filter(Boolean).join(', ');
     const els = tabs.map(t => {
-      const d = mk(t.i === cur ? 'on' : '', L(t), () => api.send('tab', t.i), t.title || t.url);
-      if (t.icon) { const im = new Image(); im.onload = () => d.replaceChildren(im); im.src = t.icon; }
+      const d = mk((t.i === cur ? 'on' : '') + (t.pinned ? ' pin' : '') + (t.zz ? ' zz' : ''), L(t), () => api.send('tab', t.i), (t.title || t.url) + (flags(t) ? ` (${flags(t)})` : ''));
+      if (t.icon) { const im = new Image(); im.onload = () => d.replaceChildren(im, ...[...d.querySelectorAll('.bd')]); im.src = t.icon; }
+      if (t.color) d.style.boxShadow = 'inset 0 -3px 0 ' + t.color; // container / private colour
+      if (t.muted || t.audible) { // click the badge to mute / unmute
+        const b = document.createElement('span'); b.className = 'bd' + (t.muted ? ' mu' : ''); b.textContent = t.muted ? '⊘' : '♪'; b.title = t.muted ? 'Unmute tab' : 'Mute tab';
+        b.onclick = e => { e.stopPropagation(); api.send('mute', t.i); }; d.append(b);
+      }
       d.onauxclick = e => { if (e.button === 1) api.send('closeTab', t.i); };
+      d.oncontextmenu = e => { e.preventDefault(); api.send('tabmenu', t.i); };
+      d.draggable = true; // drag to reorder (keyboard: Ctrl+Shift+PageUp / PageDown)
+      d.ondragstart = e => { dragFrom = t.i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(t.i)); d.classList.add('drag'); };
+      d.ondragend = () => { dragFrom = -1; d.classList.remove('drag'); };
+      d.ondragover = e => { if (dragFrom >= 0) { e.preventDefault(); d.classList.add('over'); } };
+      d.ondragleave = () => d.classList.remove('over');
+      d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); if (dragFrom >= 0 && dragFrom !== t.i) api.send('move', dragFrom, t.i); dragFrom = -1; };
       return d;
     });
+    const np = tabs.filter(t => t.pinned).length;
+    if (np && np < tabs.length) { const sep = document.createElement('div'); sep.className = 'sep'; els.splice(np, 0, sep); }
     const sp = document.createElement('div'); sp.className = 'sp';
-    r.replaceChildren(p, ...els, sp, mk('', '</>', () => api.send('inspect'), 'Inspect / DevTools (F12)'), mk('', '+', () => api.send('new'), 'New tab (Ctrl+T)'), mk('', '⚙', () => api.send('settings'), 'Settings (Ctrl+,)'));
-    const a = els[cur]; if (a) p.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+    r.replaceChildren(p, ...els, sp, Object.assign(mk('', '+', () => api.send('new'), 'New tab (Ctrl+T) · right-click: containers and private tab'), { oncontextmenu: e => { e.preventDefault(); api.send('newmenu'); } }), mk('', '⚙', () => api.send('settings'), 'Settings (Ctrl+,)'));
+    const a = els.filter(e => e.classList.contains('t'))[cur]; if (a) p.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`;
   });
 </script>
