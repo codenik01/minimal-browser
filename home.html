@@ -1,35 +1,184 @@
-<!doctype html><meta charset="utf-8"><title>New Tab</title>
+<!doctype html><meta charset="utf-8"><title>New Tab</title><link rel="stylesheet" href="tokens.css">
 <style>
-  :root { color-scheme:light dark; --bg:#fff; --fg:#111; --ac:#7c8cff; }
-  @media (prefers-color-scheme:dark) { :root { --bg:#121214; --fg:#eee; } }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px system-ui,sans-serif; }
-  main { height:100%; display:grid; place-content:center; justify-items:center; gap:6px; text-align:center; }
-  #clock { font-size:64px; font-weight:200; letter-spacing:-.03em; }
-  #hi { margin:0; opacity:.55; } b { color:var(--ac); font-weight:500; }
-  input { margin-top:22px; width:min(420px,80vw); padding:10px 4px; border:0; border-bottom:1px solid color-mix(in srgb,var(--fg) 20%,transparent); background:transparent; color:var(--fg); font:inherit; text-align:center; outline:0; }
-  input:focus { border-color:var(--ac); }
-  #hint { margin-top:10px; opacity:.35; font-size:12px; }
-  @font-face { font-family:'Instrument Serif'; font-style:normal; font-weight:400; src:url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2'); font-display:swap; }
+  @font-face { font-family:'Inter Tight'; font-style:normal; font-weight:300; src:url(fonts/inter-tight-latin-300-normal.woff2) format('woff2'); font-display:swap; }
   @font-face { font-family:'Instrument Serif'; font-style:italic; font-weight:400; src:url(fonts/instrument-serif-latin-400-italic.woff2) format('woff2'); font-display:swap; }
-  footer { position:fixed; left:0; right:0; bottom:22px; text-align:center; font:17px/1 'Instrument Serif', Georgia, 'Times New Roman', serif; letter-spacing:.02em; color:var(--fg); opacity:.62; user-select:none; pointer-events:none; }
-  footer i { opacity:.75; margin-right:.3em; } footer b { font-weight:400; font-size:1.18em; letter-spacing:.04em; color:var(--fg); }
+  @font-face { font-family:'Instrument Serif'; font-style:normal; font-weight:400; src:url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2'); font-display:swap; }
+  :root { --ink:#1a1c38; --ink2:#656a8f; --name:#10122a; --pill:linear-gradient(180deg,rgba(255,255,255,.96),rgba(242,242,252,.9)); --edge:rgba(255,255,255,.95);
+          --lift:0 22px 44px -14px rgba(86,90,158,.42),0 8px 18px rgba(86,90,158,.16),inset 0 2px 0 #fff,inset 0 -3px 8px rgba(140,144,200,.14);
+          --field:linear-gradient(180deg,rgba(224,225,246,.6),rgba(240,240,251,.5)); --fieldsh:inset 0 2px 6px rgba(120,124,190,.18),inset 0 -1px 0 rgba(255,255,255,.85);
+          --btn:#1b1d3a; --btnfg:#fff; --glass:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),rgba(96,100,160,.36); --glassedge:rgba(255,255,255,.3); --glassfg:#fff; --veil:rgba(255,255,255,.14); --div:rgba(100,104,150,.38); }
+  @media (prefers-color-scheme:dark) { :root { --ink:#eef0ff; --ink2:#a3a9d4; --name:#fff; --pill:linear-gradient(180deg,rgba(70,75,128,.78),rgba(44,48,92,.78)); --edge:rgba(255,255,255,.14);
+          --lift:0 22px 44px -12px rgba(0,0,10,.65),0 8px 18px rgba(0,0,10,.4),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -3px 8px rgba(0,0,0,.3);
+          --field:linear-gradient(180deg,rgba(12,14,36,.5),rgba(26,29,62,.4)); --fieldsh:inset 0 2px 7px rgba(0,0,10,.5),inset 0 -1px 0 rgba(255,255,255,.07);
+          --btn:#e9eaff; --btnfg:#1b1d3a; --glass:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05)); --glassedge:rgba(255,255,255,.2); --veil:rgba(6,8,26,.42); --div:rgba(190,196,255,.3); } }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--w0,#f4f3fc); }
+  #bg, #wp, #veil { position:fixed; inset:0; width:100%; height:100%; } #wp { background-size:cover; background-position:center; display:none; } #veil { display:none; background:var(--veil); }
+  body.custom #bg { display:none; } body.custom #wp, body.custom #veil { display:block; }
+  a { color:inherit; text-decoration:none; } button { font:inherit; color:inherit; cursor:pointer; }
+  :focus-visible { outline:2px solid color-mix(in srgb,var(--ac,#7c8cff) 85%,transparent); outline-offset:3px; }
+
+  /* top-left brand pill */
+  #brand { position:fixed; left:2.7vw; top:4.4vh; z-index:3; display:flex; align-items:center; gap:12px; height:clamp(40px,5.4vh,58px); padding:0 18px 0 16px; border-radius:999px; background:var(--pill); border:1px solid var(--edge); box-shadow:var(--lift); font-weight:500; font-size:clamp(14px,1.85vh,19px); transition:transform .2s; }
+  #brand:hover { transform:translateY(-2px); } #brand img { height:clamp(18px,2.5vh,28px); display:block; }
+  @media (prefers-color-scheme:dark) { #brand img { filter:invert(1) hue-rotate(180deg); } }
+  #dot { width:11px; height:11px; border-radius:50%; background:#9bdcff; box-shadow:0 0 10px rgba(120,210,255,.95); } #dot.off { background:#ffc861; box-shadow:0 0 10px rgba(255,190,90,.9); }
+
+  /* centre */
+  #mid { position:fixed; left:50%; top:44%; transform:translate(-50%,-50%); width:100%; display:flex; flex-direction:column; align-items:center; z-index:2; }
+  #clock { font:300 clamp(72px,15vh,164px)/1 'Inter Tight',system-ui,sans-serif; letter-spacing:-.06em; color:var(--ink); font-variant-numeric:tabular-nums; }
+  #hi { margin:clamp(2px,.7vh,9px) 0 0; font-size:clamp(16px,2.85vh,30px); color:var(--ink2); letter-spacing:.005em; } #hi b { color:var(--name); font-weight:650; }
+  #bar { margin-top:clamp(20px,3.4vh,40px); display:flex; align-items:center; gap:10px; width:clamp(320px,55vw,900px); height:clamp(58px,9vh,96px); padding:0 clamp(8px,.9vh,12px) 0 clamp(8px,.9vh,12px); border-radius:999px; background:var(--pill); border:1px solid var(--edge); box-shadow:var(--lift); }
+  #field { flex:1; height:74%; display:flex; align-items:center; gap:14px; padding:0 clamp(14px,2vh,22px); min-width:0; } /* plain surface: no sunken field inside the raised bar */
+  #ib { position:relative; flex:1; min-width:0; height:100%; display:flex; align-items:center; }
+  #ghost { position:absolute; left:0; right:0; white-space:pre; overflow:hidden; pointer-events:none; font-size:clamp(16px,2.5vh,25px); color:var(--ink2); } #ghost .t { visibility:hidden; }
+  #hint { flex:none; display:none; font:600 11.5px/1.2 ui-monospace,Menlo,Consolas,monospace; color:var(--ink2); padding:4px 10px; border-radius:9px; background:var(--pill); border:1px solid var(--edge); box-shadow:0 4px 10px -4px rgba(86,90,158,.35); }
+  #field svg { flex:none; width:clamp(22px,3.2vh,34px); height:clamp(22px,3.2vh,34px); fill:none; stroke:var(--ink); stroke-width:2; stroke-linecap:round; }
+  #q { position:relative; flex:1; min-width:0; width:100%; border:0; outline:0; background:transparent; font:inherit; font-size:clamp(16px,2.5vh,25px); color:var(--ink); } #q::placeholder { color:var(--ink2); opacity:.9; }
+  #go { flex:none; width:clamp(48px,7.3vh,74px); height:clamp(48px,7.3vh,74px); border:0; border-radius:50%; display:grid; place-items:center; background:var(--btn); color:var(--btnfg); box-shadow:0 10px 18px -6px rgba(20,22,60,.55),inset 0 1px 0 rgba(255,255,255,.25); transition:transform .18s; }
+  #go:hover { transform:scale(1.06); } #go svg { width:54%; height:54%; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #tiles { position:relative; margin-top:clamp(26px,5vh,58px); display:flex; align-items:center; gap:clamp(18px,2.9vw,44px); }
+  .tw { position:relative; } .tile { width:clamp(50px,6.8vh,74px); aspect-ratio:1; border-radius:28%; display:grid; place-items:center; background:var(--pill); border:1px solid var(--edge); box-shadow:var(--lift); transition:transform .2s; font:600 clamp(18px,2.8vh,28px)/1 system-ui; }
+  .tile:hover { transform:translateY(-3px); } .tile svg { width:50%; height:50%; fill:currentColor; }
+  .del { position:absolute; top:-7px; right:-7px; width:22px; height:22px; border-radius:50%; border:0; display:grid; place-items:center; background:var(--btn); color:var(--btnfg); font-size:13px; line-height:1; opacity:0; transition:opacity .15s; }
+  .tw:hover .del, .del:focus-visible { opacity:1; } .sepv { width:1px; height:clamp(28px,4.6vh,46px); background:var(--div); margin:0 calc(clamp(18px,2.9vw,44px) / -2); }
+  .pop { position:absolute; z-index:6; padding:12px; border-radius:20px; background:var(--pill); border:1px solid var(--edge); box-shadow:var(--lift); backdrop-filter:blur(18px); } [hidden] { display:none!important; }
+  #padd { top:calc(100% + 18px); left:50%; transform:translateX(-50%); display:flex; gap:8px; width:min(380px,86vw); }
+  #padd input { flex:1; min-width:0; border:0; outline:0; padding:10px 16px; border-radius:999px; font:inherit; color:var(--ink); background:var(--field); box-shadow:var(--fieldsh); }
+  .pbtn { border:0; padding:9px 18px; border-radius:999px; background:var(--btn); color:var(--btnfg); font-weight:550; }
+
+  /* bottom-left privacy card + bottom-right tools */
+  #priv { position:fixed; left:3.4vw; bottom:7vh; z-index:3; display:flex; align-items:center; gap:18px; width:clamp(268px,20.8vw,340px); padding:clamp(12px,1.7vh,18px) 18px; border-radius:24px; color:var(--glassfg); background:var(--glass); border:1px solid var(--glassedge); backdrop-filter:blur(16px) saturate(1.3); box-shadow:0 20px 40px -16px rgba(60,64,130,.5),inset 0 1px 0 rgba(255,255,255,.5); transition:transform .2s; }
+  #priv:hover { transform:translateY(-2px); } #spark { flex:none; width:34px; text-align:center; } #spark svg { width:30px; height:30px; fill:#fff; display:block; } #spark i { display:block; width:18px; height:2px; margin:5px auto 0; border-radius:2px; background:rgba(255,255,255,.55); }
+  #priv span { flex:1; white-space:nowrap; font-size:clamp(13px,1.8vh,17px); line-height:1.3; opacity:.96; } #priv em { flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.28); } #priv em svg { width:18px; height:18px; fill:none; stroke:#fff; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools { position:fixed; right:3.4vw; bottom:7vh; z-index:4; display:flex; align-items:center; padding:8px 12px; border-radius:999px; background:var(--pill); border:1px solid var(--edge); box-shadow:var(--lift); }
+  #tools > button { width:clamp(44px,6.3vh,62px); height:clamp(44px,6.3vh,62px); border:0; border-radius:50%; background:transparent; display:grid; place-items:center; color:var(--ink); transition:background .15s; } #tools > button:hover { background:rgba(120,124,190,.14); }
+  #tools svg { width:58%; height:58%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; } #tools i { width:1px; height:26px; margin:0 6px; background:var(--div); }
+  #pwp { bottom:calc(100% + 14px); right:0; width:268px; } #pwp .sw { display:flex; gap:10px; margin-bottom:10px; } #pwp .sw button { width:50px; height:34px; border-radius:11px; border:2px solid transparent; box-shadow:0 4px 10px rgba(60,64,130,.25); } #pwp .sw button.on { border-color:var(--ink); }
+  #pwp .row2 { display:flex; gap:8px; } #pwp .row2 button { flex:1; border:0; padding:8px 10px; border-radius:12px; background:var(--field); box-shadow:var(--fieldsh); color:var(--ink); }
+  footer { position:fixed; left:0; right:0; bottom:2.2vh; text-align:center; font:16px/1 'Instrument Serif',Georgia,serif; letter-spacing:.02em; color:var(--ink); opacity:.5; user-select:none; pointer-events:none; z-index:1; }
+  footer i { opacity:.75; margin-right:.3em; } footer b { font-weight:400; font-size:1.15em; letter-spacing:.04em; }
 </style>
-<main>
-  <div id="clock"></div>
+<svg id="bg" viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="gBase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--w0)"/><stop offset=".55" style="stop-color:var(--w1)"/><stop offset="1" style="stop-color:var(--w1)"/></linearGradient>
+    <radialGradient id="gHaze"><stop offset="0" style="stop-color:var(--w3);stop-opacity:1"/><stop offset="1" style="stop-color:var(--w3);stop-opacity:0"/></radialGradient>
+    <radialGradient id="gGlow"><stop offset="0" style="stop-color:var(--glow);stop-opacity:.95"/><stop offset="1" style="stop-color:var(--glow);stop-opacity:0"/></radialGradient>
+    <linearGradient id="gWave" x1=".05" y1="0" x2=".55" y2="1"><stop offset="0" style="stop-color:var(--w4);stop-opacity:.95"/><stop offset=".42" style="stop-color:var(--w2)"/><stop offset="1" style="stop-color:var(--w3)"/></linearGradient>
+    <linearGradient id="gArc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--w2);stop-opacity:.6"/><stop offset=".5" style="stop-color:var(--w2);stop-opacity:1"/><stop offset="1" style="stop-color:var(--w3);stop-opacity:.9"/></linearGradient>
+    <linearGradient id="gRim" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--rim);stop-opacity:.0"/><stop offset=".35" style="stop-color:var(--rim);stop-opacity:.95"/><stop offset="1" style="stop-color:var(--rim);stop-opacity:.5"/></linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    <filter id="mist2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="mist" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="34"/></filter>
+  </defs>
+  <rect width="1536" height="1024" fill="url(#gBase)"/>
+  <ellipse cx="300" cy="200" rx="470" ry="330" fill="url(#gGlow)" opacity=".85"/>
+  <ellipse cx="1150" cy="840" rx="560" ry="330" fill="url(#gGlow)" opacity=".6"/>
+  <ellipse cx="1090" cy="300" rx="330" ry="270" fill="url(#gHaze)" filter="url(#mist)"/>
+  <circle cx="1900" cy="-170" r="790" fill="url(#gArc)"/>
+  <circle cx="1900" cy="-170" r="790" fill="none" stroke="var(--rim)" stroke-opacity=".5" stroke-width="26" filter="url(#mist2)"/>
+  <circle cx="1900" cy="-170" r="790" fill="none" stroke="url(#gRim)" stroke-width="8" filter="url(#soft)"/>
+  <path d="M0 565 C 330 560 690 700 930 860 C 1090 965 1220 1010 1340 1030 L0 1030 Z" fill="url(#gWave)"/>
+  <path d="M0 565 C 330 560 690 700 930 860 C 1090 965 1220 1010 1340 1030" fill="none" stroke="var(--rim)" stroke-opacity=".85" stroke-width="4" filter="url(#soft)"/>
+</svg>
+<div id="wp"></div><div id="veil"></div>
+
+<a id="brand" href="https://minimal.invalid/panel?name=settings&section=about" aria-label="Minimalist-Browser: about"><img src="assets/logo.png" alt=""><span>Minimalist</span><i id="dot" title="Tracker protection is on"></i></a>
+
+<main id="mid">
+  <div id="clock" aria-live="off"></div>
   <p id="hi"></p>
-  <input id="q" placeholder="Search or type a site" autocomplete="off" spellcheck="false" autofocus>
-  <div id="hint">Ctrl+L · Ctrl+T · Ctrl+,</div>
+  <div id="bar">
+    <label id="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><div id="ib"><div id="ghost" aria-hidden="true"></div><input id="q" placeholder="Search or type a URL..." autocomplete="off" spellcheck="false" autofocus aria-label="Search or type a URL"></div><span id="hint"></span></label>
+    <button id="go" aria-label="Open the command bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
+  </div>
+  <div id="tiles"><div class="pop" id="padd" hidden><input id="qa" placeholder="Add a site, e.g. example.com" aria-label="Site to add" autocomplete="off" spellcheck="false"><button class="pbtn" id="qadd">Add</button></div></div>
 </main>
+
+<a id="priv" href="https://minimal.invalid/panel?name=privacy" aria-label="Open the privacy dashboard"><div id="spark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C12.9 7.6 16.4 11.1 22 12 16.4 12.9 12.9 16.4 12 22 11.1 16.4 7.6 12.9 2 12 7.6 11.1 11.1 7.6 12 2Z"/></svg><i></i></div><span>Browse privately.<br>Always.</span><em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></em></a>
+
+<div id="tools">
+  <div class="pop" id="pwp" hidden><div class="sw" id="sw"></div><div class="row2"><button id="wpPick">Choose image…</button><button id="wpReset">Reset</button></div></div>
+  <button id="theme" aria-label="Switch theme"></button><i></i><button id="image" aria-label="Change background" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 16"/></svg></button>
+</div>
 <footer aria-label="by Privosafe"><i>by</i><b>Privosafe</b></footer>
+
 <script>
-  const P = new URLSearchParams(location.search), name = (P.get('name') || '').trim(), h = new Date().getHours();
+  const P = new URLSearchParams(location.search), $ = id => document.getElementById(id), cmd = p => { location.href = 'https://minimal.invalid/' + p; };
+  const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.style.setProperty('--ac', P.get('accent') || '#7c8cff');
-  const hi = document.getElementById('hi');
+  const PAL = {
+    waves: [['#f7f6fe', '#e2e2f5', '#c6c7e8', '#9a9dcc', '#d3d4ee'], ['#15172c', '#1c1f3d', '#2a2e5a', '#3b4080', '#2a2d58']],
+    sky:   [['#f2f9ff', '#d9ecfb', '#b9d9f3', '#8fbde6', '#cfe6f8'], ['#0e1a2b', '#15283f', '#1f3a5c', '#2e5483', '#1f3a5c']],
+    sand:  [['#fbf6ee', '#f0e3d1', '#dfc9ab', '#c9a77e', '#ecdcc6'], ['#1e1913', '#2b2318', '#3c3022', '#5b4630', '#3c3022']],
+    mint:  [['#f1faf5', '#d8efe3', '#b4dcc8', '#86c2a6', '#cbe8da'], ['#0e1e18', '#152f26', '#1f4235', '#2e6050', '#1f4235']],
+  };
+  const SWATCH = { waves: 'linear-gradient(135deg,#f6f5fd,#a3a6d2)', sky: 'linear-gradient(135deg,#f2f9ff,#8fbde6)', sand: 'linear-gradient(135deg,#fbf6ee,#c9a77e)', mint: 'linear-gradient(135deg,#f1faf5,#86c2a6)' };
+  const wp = P.get('wp') || 'waves', custom = wp === 'custom' && P.get('wpu');
+  function palette() {
+    const p = PAL[PAL[wp] ? wp : 'waves'][dark() ? 1 : 0], s = document.documentElement.style;
+    p.forEach((c, i) => s.setProperty('--w' + i, c)); s.setProperty('--glow', dark() ? '#7d86d6' : '#fff'); s.setProperty('--rim', dark() ? '#aab2ff' : '#fff');
+  }
+  palette(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { palette(); themeIcon(); });
+  if (custom) { document.body.classList.add('custom'); $('wp').style.backgroundImage = `url("${P.get('wpu').replace(/"/g, '%22')}")`; }
+  if (P.get('prot') === '0') { $('dot').classList.add('off'); $('dot').title = 'Tracker protection is off'; }
+
+  // greeting + clock (like the design: HH:MM, no AM/PM)
+  const h = new Date().getHours(), name = (P.get('name') || '').trim(), hi = $('hi');
   hi.append(h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night');
   if (name) { hi.append(', '); const b = document.createElement('b'); b.textContent = name; hi.append(b); }
-  const tick = () => document.getElementById('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  tick(); setInterval(tick, 20000);
-  // Typing here hands off to the command bar (with type-ahead suggestions).
-  const q = document.getElementById('q');
-  q.addEventListener('input', () => { const v = q.value; q.value = ''; if (v) location.href = 'https://minimal.invalid/type?q=' + encodeURIComponent(v); });
+  const fmt = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+  const tick = () => { $('clock').textContent = fmt.formatToParts(new Date()).filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim(); };
+  tick(); setInterval(tick, 15000);
+
+  // quick links
+  const IC = { youtube: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z', github: 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12' };
+  const kind = u => { try { const hh = new URL(u).hostname.replace(/^www\./, ''); if (/(^|\.)youtube\.com$|^youtu\.be$/.test(hh)) return 'youtube'; if (hh === 'github.com') return 'github'; } catch {} return ''; };
+  let links = []; try { links = JSON.parse(P.get('ql') || '[]'); } catch {}
+  const tiles = $('tiles'), padd = $('padd');
+  links.forEach((l, i) => {
+    const w = document.createElement('div'); w.className = 'tw'; const a = document.createElement('a'); a.className = 'tile'; a.href = l.u; a.title = l.t; a.setAttribute('aria-label', l.t);
+    const k = kind(l.u); if (k) a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`; else a.textContent = (l.t || '?')[0].toUpperCase();
+    const d = document.createElement('button'); d.className = 'del'; d.textContent = '×'; d.title = 'Remove'; d.setAttribute('aria-label', 'Remove ' + l.t); d.onclick = () => cmd('ql?del=' + i);
+    w.append(a, d); tiles.insertBefore(w, padd);
+  });
+  if (links.length) { const s = document.createElement('i'); s.className = 'sepv'; tiles.insertBefore(s, padd); }
+  const plus = document.createElement('button'); plus.className = 'tile'; plus.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M12 5v14M5 12h14"/></svg>'; plus.title = 'Add a shortcut'; plus.setAttribute('aria-label', 'Add a shortcut'); plus.style.border = '1px solid var(--edge)';
+  tiles.insertBefore(plus, padd);
+  const closePops = () => { padd.hidden = true; $('pwp').hidden = true; };
+  plus.onclick = e => { e.stopPropagation(); const o = padd.hidden; closePops(); padd.hidden = !o; if (o) $('qa').focus(); };
+  const addSite = () => { const v = $('qa').value.trim(); if (v) cmd('ql?add=' + encodeURIComponent(v)); };
+  $('qadd').onclick = addSite; $('qa').onkeydown = e => { if (e.key === 'Enter') addSite(); };
+
+  // theme + background
+  const themeIcon = () => {
+    const sun = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg>';
+    const moon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg>';
+    $('theme').innerHTML = dark() ? moon : sun; $('theme').title = $('theme').ariaLabel = dark() ? 'Switch to the light theme' : 'Switch to the dark theme';
+  };
+  themeIcon(); $('theme').onclick = () => cmd('theme?to=' + (dark() ? 'light' : 'dark'));
+  Object.keys(SWATCH).forEach(k => { const b = document.createElement('button'); b.style.background = SWATCH[k]; b.title = k[0].toUpperCase() + k.slice(1); b.setAttribute('aria-label', 'Background: ' + k); if (wp === k) b.className = 'on'; b.onclick = () => cmd('wp?set=' + k); $('sw').append(b); });
+  $('image').onclick = e => { e.stopPropagation(); const o = $('pwp').hidden; closePops(); $('pwp').hidden = !o; };
+  $('wpPick').onclick = () => cmd('wp?pick=1'); $('wpReset').onclick = () => cmd('wp?set=waves');
+  document.addEventListener('click', e => { if (!e.target.closest('.pop')) closePops(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+
+  // search: everything happens right here (no second bar). Type-ahead: "you" -> grey "tube", Tab opens youtube.com
+  let SG = []; try { SG = JSON.parse(P.get('sg') || '[]'); } catch {}   // [[name, url], …] best first
+  const q = $('q'), ghost = $('ghost'), hint = $('hint'); let sug = null;
+  const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const find = v => { const p = v.trim().toLowerCase(); if (!p || /[\s/:]/.test(p) || p !== v.toLowerCase()) return null; for (const [n, u] of SG) { const h = hostOf(u); if (n && n.startsWith(p)) return { text: n, url: u, host: h }; if (h.startsWith(p)) return { text: h, url: u, host: h }; } return null; };
+  const draw = () => {
+    ghost.replaceChildren(); hint.style.display = 'none'; if (!sug) return;
+    const t = document.createElement('span'), g = document.createElement('span'); t.className = 't'; t.textContent = q.value; g.textContent = sug.text.slice(q.value.length); ghost.append(t, g);
+    hint.textContent = 'Tab → ' + sug.host; hint.style.display = 'block';
+  };
+  const submit = () => { const v = q.value.trim(); if (v) cmd('go?q=' + encodeURIComponent(v)); };
+  q.addEventListener('input', () => { sug = find(q.value); draw(); });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.shiftKey && sug) { e.preventDefault(); location.href = sug.url; }
+    else if ((e.key === 'ArrowRight' || e.key === 'End') && sug && q.selectionStart === q.value.length && sug.text.length > q.value.length) { e.preventDefault(); q.value = sug.text; sug = find(q.value); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    else if (e.key === 'Escape') { q.value = ''; sug = null; draw(); }
+  });
+  $('go').onclick = () => { if (q.value.trim()) submit(); else q.focus(); };
 </script>

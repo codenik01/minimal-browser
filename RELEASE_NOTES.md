@@ -5,6 +5,21 @@ Built on Electron (Chromium). Idle network activity measured at **0 requests, 0 
 
 ## What's inside
 
+**Home screen**
+- A calm, floating design: soft lavender waves, a large light clock, a raised 3D search bar, and quick-link tiles (YouTube and GitHub to start; add your own with **+**, remove with **×**, up to 8)
+- Brand pill with the Minimalist logo and a status dot (light blue = tracker protection on, amber = off); click it for About
+- **Light / dark switch** and a **background picker** (bottom right): Waves, Sky, Sand, Mint, or your own picture (PNG, JPG, WebP or GIF up to 15 MB, copied into the app's data folder)
+- "Browse privately. Always." opens the privacy dashboard
+- The search bar is self-contained: type, press Enter to search or open an address, or use type-ahead (`you` → grey *tube*, **Tab** opens youtube.com). No second bar pops up on the home page; Ctrl+L focuses it and Ctrl+T opens a fresh home tab with it ready
+- The command bar (Ctrl+L on any web page, Ctrl+K anywhere) is for when you're on another site; click outside it to dismiss
+
+**Interface**
+- A soft 3D, neo-skeuomorphic design: raised and inset controls, glass panels with stacked-card depth, floating hover lift, keycap-style shortcut hints, light and dark themes, one accent colour
+- **Back, Forward and Reload / Stop buttons** in the bar (top, left or right layout); Back and Forward dim when there is nowhere to go, and Reload turns into Stop while a page loads
+- Keyboard-only layout: Back/Forward with `Alt+←/→`, `Ctrl+[ / ]` (and `⌘+←/→` on macOS), plus mouse side buttons and trackpad swipes; a short message appears when there is nothing to go back or forward to
+- **Shortcut key setting** (Settings → Shortcuts): Auto (⌘ on macOS, Ctrl elsewhere), Ctrl, or Super (⌘ / Win key). Every label in the app follows your choice
+- **Settings in sections**: General, Appearance, Privacy & security, Downloads, Performance, Network, Shortcuts, Data & reset, About, with a search box and a full shortcut reference
+
 **Everyday browsing**
 - Command bar (`Ctrl+L`): URL, search, tab switcher, and suggestions from open tabs, bookmarks, history and past searches
 - Type-ahead: type `you`, press **Tab**, and youtube.com opens (94 built-in sites + the sites you visit)
@@ -16,6 +31,8 @@ Built on Electron (Chromium). Idle network activity measured at **0 requests, 0 
 - Downloads manager: live progress, pause/resume/cancel, open, show in folder, history, download folder
 - Find with match count · zoom · fullscreen · print · save page (HTML/PDF) · right-click **Inspect Element** · DevTools (`F12`)
 - Clear error, offline and crash pages
+- **Full screen you can always leave**: F11, Esc, the on-screen *Exit full screen* button (it appears when you enter and again when you touch the top edge), or the full-screen button in the bar. A page's own full screen (for example a video) fills the whole window and Esc exits it
+- Esc is only used when it has something to do; otherwise it goes to the page, so dialogs, menus and players keep working
 
 **Privacy and security (all local, nothing is sent anywhere)**
 - Tracker blocking (90,000 domains, third-party only) · third-party cookie blocking · tracking-parameter stripping
@@ -41,10 +58,13 @@ Built on Electron (Chromium). Idle network activity measured at **0 requests, 0 
 - Only the phishing list ships by default; the 2.6M-domain malware feed is optional (`npm run update-safety -- --malware`).
 - Sleeping a tab discards its scroll position, unsent form text and back/forward history.
 - Spellcheck is off by default because enabling it downloads dictionaries from Google.
+- On Windows the system reserves many Win-key shortcuts, so a few Super combinations may never reach the app; choose Ctrl if one does not respond. Mouse side buttons and swipes could not be tested here.
 - **Tested on Linux x64 only.** Windows and macOS builds are configured but untested, and installers are unsigned. DoH, geolocation, printing and real audio hardware were not exercised end to end.
 
 ## Coming soon
 Planned, in no particular order and with no dates. Nothing below exists in 1.0.0.
+- Remappable shortcuts (today you choose the main key, not each shortcut)
+- More colour themes and a density option
 - Verified and signed installers for Windows and macOS
 - Bookmarks toolbar (optional) and drag-and-drop bookmark ordering
 - Split view and tab groups

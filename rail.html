@@ -1,43 +1,55 @@
-<!doctype html><meta charset="utf-8">
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="tokens.css">
 <style>
-  :root { color-scheme:light dark; --fg:#14141a; --gl:rgba(255,255,255,.5); --bd:rgba(0,0,0,.08); --ac:#7c8cff; }
-  @media (prefers-color-scheme:dark) { :root { --fg:#ececf2; --gl:rgba(255,255,255,.06); --bd:rgba(255,255,255,.09); } }
-  html, body { margin:0; height:100%; overflow:hidden; user-select:none; font:14px system-ui,sans-serif; color:var(--fg); }
-  body { background:linear-gradient(180deg,var(--gl),transparent); backdrop-filter:blur(30px) saturate(1.6); }
-  body.left { box-shadow:inset -1px 0 var(--bd); } body.right { box-shadow:inset 1px 0 var(--bd); } body.top { box-shadow:inset 0 -1px var(--bd); }
-  #r { position:relative; display:flex; align-items:center; gap:6px; padding:8px; height:100%; box-sizing:border-box; }
-  body:not(.top) #r { flex-direction:column; padding:10px 8px; }
-  #p { position:absolute; left:0; top:0; width:32px; height:32px; border-radius:10px;
-       background:color-mix(in srgb,var(--ac) 22%,transparent);
-       box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 55%,transparent), 0 0 16px color-mix(in srgb,var(--ac) 35%,transparent);
-       transition:transform .3s cubic-bezier(.3,1.3,.5,1); }
-  .t { position:relative; width:32px; height:32px; border-radius:10px; display:grid; place-items:center; flex:none; opacity:.55; transition:opacity .15s, transform .15s; }
-  .t:hover { opacity:1; transform:scale(1.1); } .t.on { opacity:1; }
-  .t img { width:16px; height:16px; border-radius:4px; }
+  html, body { margin:0; height:100%; overflow:hidden; user-select:none; background:var(--base); font:13px system-ui,sans-serif; color:var(--fg); }
+  body.left { box-shadow:inset -1px 0 var(--line); } body.right { box-shadow:inset 1px 0 var(--line); } body.top { box-shadow:inset 0 -1px var(--line); }
+  #r { display:flex; align-items:center; gap:8px; height:100%; padding:8px 12px; box-sizing:border-box; }
+  body:not(.top) #r { flex-direction:column; padding:12px 0; }
+  .t, .ctl { position:relative; flex:none; width:36px; height:36px; border-radius:12px; display:grid; place-items:center; border:0; padding:0; cursor:pointer; color:var(--fg);
+             background:var(--grad); box-shadow:var(--raise-xs),var(--bevel); transition:box-shadow .18s, transform .18s, opacity .18s, color .18s; font:600 13px system-ui,sans-serif; }
+  .t:hover, .ctl:hover { transform:translateY(-1px); box-shadow:var(--raise-s),var(--bevel); }
+  .ctl:active { transform:none; background:var(--grad-in); box-shadow:var(--inset-s); }
+  .ctl:disabled { opacity:.34; pointer-events:none; background:var(--grad-in); box-shadow:var(--inset-s); }
+  .ctl svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
+  .t.on { background:var(--grad-in); color:var(--ac); box-shadow:var(--inset-s), 0 0 0 2px color-mix(in srgb,var(--ac) 65%,transparent), 0 0 16px color-mix(in srgb,var(--ac) 40%,transparent); }
+  .t img { width:18px; height:18px; border-radius:5px; }
+  .t::before { content:''; position:absolute; left:9px; right:9px; bottom:3px; height:3px; border-radius:2px; background:var(--ct,transparent); }
+  .t.pin::after { content:''; position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:50%; background:var(--ac); box-shadow:0 0 6px var(--ac); }
+  .bd { position:absolute; right:-3px; bottom:-3px; min-width:15px; height:15px; line-height:15px; text-align:center; font-size:10px; border-radius:8px; background:var(--ac); color:#fff; box-shadow:var(--raise-xs); }
+  .bd.mu { background:#8a90a6; } .t.zz { opacity:.45; }
+  .nav { display:flex; gap:6px; flex:none; } body:not(.top) .nav { flex-direction:column; }
+  .vs { flex:none; background:var(--line); border-radius:2px; } body.top .vs { width:2px; height:22px; margin:0 2px; } body:not(.top) .vs { height:2px; width:22px; margin:2px 0; }
   .sp { flex:1; }
-  .t.pin::after { content:''; position:absolute; top:3px; right:3px; width:5px; height:5px; border-radius:50%; background:var(--ac); }
-  .bd { position:absolute; right:-2px; bottom:-2px; min-width:13px; height:13px; line-height:13px; text-align:center; font-size:9px; border-radius:7px; background:var(--ac); color:#fff; }
-  .bd.mu { background:#888; } .t.zz { opacity:.45; }
-  .sep { flex:none; background:var(--bd); } body.top .sep { width:1px; height:18px; margin:0 2px; } body:not(.top) .sep { height:1px; width:18px; margin:2px 0; }
-  .t.over { box-shadow:0 0 0 2px var(--ac); } .t.drag { opacity:.3; }
-  .t:focus-visible { outline:2px solid var(--ac); outline-offset:1px; }
-  .t { font-size:12px; }
+  .t.over { outline:2px solid var(--ac); } .t.drag { opacity:.3; }
   .noanim * { transition:none!important; animation:none!important; }
 </style>
-<div id="r"><div id="p"></div></div>
+<div id="r"></div>
+<script src="kbd.js"></script>
 <script>
-  const r = document.getElementById('r'), p = document.getElementById('p');
+  const r = document.getElementById('r');
+  const IC = {
+    back: '<path d="M15 5l-7 7 7 7"/>', fwd: '<path d="M9 5l7 7-7 7"/>', reload: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>', stop: '<path d="M6 6l12 12M18 6L6 18"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', compress: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  };
   const L = t => t.url.startsWith('file:') ? '✦' : /^https?:/.test(t.url) ? new URL(t.url).hostname.replace('www.', '')[0].toUpperCase() : '•';
-  const mk = (c, txt, f, title) => { const d = document.createElement('div'); d.className = 't ' + c; d.textContent = txt; d.onclick = f; d.title = title || ''; d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', title || txt); d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(e); } }; return d; };
+  const ctl = (act, icon, tip, f) => {
+    const b = document.createElement('button'); b.className = 'ctl'; b.dataset.act = act; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[icon]}</svg>`;
+    b.dataset.kt = tip; b.title = K(tip); b.setAttribute('aria-label', K(tip)); b.onclick = f; return b;
+  };
+  const tab = (c, txt, f, title) => { const d = document.createElement('div'); d.className = 't ' + c; d.textContent = txt; d.onclick = f; d.title = title || ''; d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', title || txt); d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(e); } }; return d; };
   let dragFrom = -1;
-  api.onState(({ s, tabs, cur }) => {
+  api.onState(({ s, tabs, cur, nav = {}, fs }) => {
     document.documentElement.style.setProperty('--ac', s.accent);
-    document.body.className = s.layout + (s.anim ? '' : ' noanim');
+    document.body.className = s.layout + (s.anim ? '' : ' noanim'); setMod(s.modKey);
+    const back = ctl('back', 'back', 'Back (Alt+←)', () => api.send('back')), fwd = ctl('fwd', 'fwd', 'Forward (Alt+→)', () => api.send('fwd')),
+          rel = ctl('reload', nav.loading ? 'stop' : 'reload', nav.loading ? 'Stop loading (Esc)' : 'Reload (Ctrl+R)', () => api.send('reload'));
+    back.disabled = !nav.back; fwd.disabled = !nav.fwd;
+    const navEl = document.createElement('div'); navEl.className = 'nav'; navEl.append(back, fwd, rel);
+    const vs = document.createElement('div'); vs.className = 'vs';
     const flags = t => [t.tag && t.tag, t.pinned && 'pinned', t.zz && 'sleeping', t.muted ? 'muted' : t.audible && 'playing audio'].filter(Boolean).join(', ');
     const els = tabs.map(t => {
-      const d = mk((t.i === cur ? 'on' : '') + (t.pinned ? ' pin' : '') + (t.zz ? ' zz' : ''), L(t), () => api.send('tab', t.i), (t.title || t.url) + (flags(t) ? ` (${flags(t)})` : ''));
+      const d = tab((t.i === cur ? 'on' : '') + (t.pinned ? ' pin' : '') + (t.zz ? ' zz' : ''), L(t), () => api.send('tab', t.i), (t.title || t.url) + (flags(t) ? ` (${flags(t)})` : ''));
       if (t.icon) { const im = new Image(); im.onload = () => d.replaceChildren(im, ...[...d.querySelectorAll('.bd')]); im.src = t.icon; }
-      if (t.color) d.style.boxShadow = 'inset 0 -3px 0 ' + t.color; // container / private colour
+      if (t.color) d.style.setProperty('--ct', t.color); // container / private colour
       if (t.muted || t.audible) { // click the badge to mute / unmute
         const b = document.createElement('span'); b.className = 'bd' + (t.muted ? ' mu' : ''); b.textContent = t.muted ? '⊘' : '♪'; b.title = t.muted ? 'Unmute tab' : 'Mute tab';
         b.onclick = e => { e.stopPropagation(); api.send('mute', t.i); }; d.append(b);
@@ -53,9 +65,9 @@
       return d;
     });
     const np = tabs.filter(t => t.pinned).length;
-    if (np && np < tabs.length) { const sep = document.createElement('div'); sep.className = 'sep'; els.splice(np, 0, sep); }
+    if (np && np < tabs.length) { const sep = document.createElement('div'); sep.className = 'vs'; els.splice(np, 0, sep); }
     const sp = document.createElement('div'); sp.className = 'sp';
-    r.replaceChildren(p, ...els, sp, Object.assign(mk('', '+', () => api.send('new'), 'New tab (Ctrl+T) · right-click: containers and private tab'), { oncontextmenu: e => { e.preventDefault(); api.send('newmenu'); } }), mk('', '⚙', () => api.send('settings'), 'Settings (Ctrl+,)'));
-    const a = els.filter(e => e.classList.contains('t'))[cur]; if (a) p.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+    const plus = ctl('new', 'plus', 'New tab (Ctrl+T) · right-click: containers and private tab', () => api.send('new')); plus.oncontextmenu = e => { e.preventDefault(); api.send('newmenu'); };
+    r.replaceChildren(navEl, vs, ...els, sp, plus, ctl('fullscreen', fs ? 'compress' : 'expand', fs ? 'Exit full screen (F11)' : 'Full screen (F11)', () => api.send('fullscreen')), ctl('settings', 'gear', 'Settings (Ctrl+,)', () => api.send('settings')));
   });
 </script>

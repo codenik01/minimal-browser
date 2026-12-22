@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="tokens.css">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:transparent; user-select:none; font:600 13.5px system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); }
+  body { display:grid; place-items:center; }
+  #x { display:flex; align-items:center; gap:9px; height:38px; padding:0 17px 0 13px; border:0; border-radius:999px; cursor:pointer; color:var(--fg); font:inherit;
+       background:var(--grad); box-shadow:var(--raise-s), var(--bevel), 0 0 0 1px var(--line); transition:transform .18s, box-shadow .18s, color .18s; animation:in .22s cubic-bezier(.2,.9,.25,1); }
+  #x:hover { transform:translateY(-1px); color:var(--ac); box-shadow:var(--raise), var(--bevel), 0 0 0 1px var(--line); }
+  #x:active { transform:none; background:var(--grad-in); box-shadow:var(--inset-s); }
+  #x svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
+  @keyframes in { from { opacity:0; transform:translateY(-8px) scale(.96); } }
+  :focus-visible { outline:2px solid color-mix(in srgb,var(--ac) 80%,transparent); outline-offset:2px; }
+  @media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important; } }
+</style>
+<button id="x" aria-label="Exit full screen (F11)" title="Exit full screen (F11)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Exit full screen</button>
+<script>
+  document.getElementById('x').onclick = () => api.send('exitfs');
+  api.onState(({ s }) => document.documentElement.style.setProperty('--ac', s.accent));
+</script>

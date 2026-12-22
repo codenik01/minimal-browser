@@ -1,25 +1,23 @@
 <!doctype html>
 <meta charset="utf-8">
-<style>
-  :root { color-scheme: light dark; --bg:#fff; --fg:#111; --mut:#888; --sel:#eee; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --fg:#eee; --sel:#262626; } }
-  html, body { margin:0; background:transparent; font:14px/1.4 system-ui, sans-serif; color:var(--fg); overflow:hidden; }
-  #wrap { padding:12px; }
-  #card { background:color-mix(in srgb,var(--bg) 86%,transparent); border:1px solid color-mix(in srgb,var(--fg) 12%,transparent); backdrop-filter:blur(24px) saturate(1.5); border-radius:14px; box-shadow:0 10px 40px #0006; overflow:hidden; animation:in .16s cubic-bezier(.2,.8,.2,1); }
-  @keyframes in { from { opacity:0; transform:translateY(-8px) scale(.97); } }
+<link rel="stylesheet" href="tokens.css"><style>
+  html, body { margin:0; background:transparent; font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); overflow:hidden; }
+  #wrap { padding:20px 32px 64px; } /* room for the whole shadow: the window clips anything beyond it */
+  #card { border-radius:22px; overflow:hidden; background:linear-gradient(160deg,rgba(255,255,255,.22),transparent 45%),color-mix(in srgb,var(--base) 93%,transparent); border:1px solid var(--glass-edge);
+          backdrop-filter:blur(26px) saturate(1.5); box-shadow:0 9px 0 -4px var(--layer-a),0 18px 0 -8px var(--layer-b),0 22px 38px -12px rgba(30,38,84,.4),var(--bevel); animation:in .2s cubic-bezier(.2,.9,.25,1); }
+  @keyframes in { from { opacity:0; transform:translateY(-10px) scale(.97); } }
   .noanim * { animation:none!important; transition:none!important; }
-  #q { caret-color:var(--ac); }
-  #q, #ghost { width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:14px 16px; }
-  #q { border:0; outline:0; background:transparent; color:var(--fg); position:relative; }
-  #in { position:relative; }
-  #ghost { position:absolute; inset:0; pointer-events:none; white-space:pre; overflow:hidden; color:var(--mut); }
-  #ghost .t { visibility:hidden; }
-  #hint { position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:11px; color:var(--mut); border:1px solid var(--sel); border-radius:6px; padding:2px 7px; display:none; background:var(--bg); }
-  #list { display:none; max-height:260px; overflow:auto; border-top:1px solid var(--sel); }
-  .row { display:flex; gap:10px; padding:8px 16px; cursor:default; }
-  .row.on { background:var(--sel); box-shadow:inset 2px 0 var(--ac); }
+  #in { position:relative; margin:12px; border-radius:15px; background:var(--grad-in); box-shadow:var(--inset-s); }
+  #q, #ghost { width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:13px 18px; }
+  #q { border:0; outline:0; background:transparent; color:var(--fg); position:relative; caret-color:var(--ac); }
+  #ghost { position:absolute; inset:0; pointer-events:none; white-space:pre; overflow:hidden; color:var(--mut); } #ghost .t { visibility:hidden; }
+  #hint { position:absolute; right:12px; top:50%; transform:translateY(-50%); display:none; font:600 11px/1.2 ui-monospace,Menlo,Consolas,monospace; color:var(--mut); padding:4px 9px; border-radius:8px; background:var(--grad); box-shadow:var(--raise-xs),var(--bevel); }
+  #list { display:none; max-height:272px; overflow:auto; padding:2px 10px 12px; }
+  .row { display:flex; gap:12px; padding:9px 12px; border-radius:12px; cursor:default; transition:box-shadow .15s, background .15s; }
+  .row.on { background:var(--grad); box-shadow:var(--raise-xs),var(--bevel),inset 3px 0 var(--ac); }
   .row span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:0 1 55%; }
   .u { color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+  ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-thumb { background:var(--grad); border-radius:8px; border:2px solid transparent; background-clip:padding-box; }
 </style>
 <div id="wrap"><div id="card"><div id="in"><div id="ghost"></div><input id="q" spellcheck="false" autocomplete="off"><span id="hint"></span></div><div id="list"></div></div></div>
 <script>
@@ -63,7 +61,7 @@
       a.textContent = t.title;
       const b = document.createElement('span');
       b.className = 'u';
-      b.textContent = t.url.startsWith('data:') ? '' : t.url;
+      b.textContent = /^(data|file):/.test(t.url) ? '' : t.url;
       d.append(a, b);
       d.onmousedown = e => activate(t, e.altKey);
       return d;
@@ -117,4 +115,5 @@
       if (sel >= 0 && vis[sel]) activate(vis[sel], e.altKey); else api.go(q.value, e.altKey);
     }
   });
+  document.addEventListener('mousedown', e => { if (!document.getElementById('card').contains(e.target)) api.send('closeBar'); });
 </script>

@@ -26,26 +26,48 @@ const D = {
   // privacy
   blockTrackers: true, blockCookies: true, stripParams: true, httpsOnly: true, wipe: false,
   saveHistory: true, saveSearches: true, startup: 'home', startPage: '',
-  fingerprint: true, customBlock: '', autoClear: '',
+  fingerprint: true, customBlock: '', autoClear: '', modKey: 'auto', // modKey: 'auto' (⌘ on macOS, Ctrl elsewhere) | 'ctrl' | 'super'
   downloadDir: '', askDownload: false, homepage: '', zoom: 0, spellcheck: false, engineCustom: '',
   discardAfter: 30, doh: 'off', dohTemplate: '', proxy: '',
+  wallpaper: 'waves', wallpaperFile: '', quickLinks: '[{"u":"https://www.youtube.com","t":"YouTube"},{"u":"https://github.com","t":"GitHub"}]',
 };
 const file = () => path.join(app.getPath('userData'), 'settings.json');
 let S = { ...D };
 try { S = { ...D, ...JSON.parse(fs.readFileSync(file(), 'utf8')) }; } catch {}
 
 const HB = pathToFileURL(path.join(__dirname, 'home.html')).href;
-const homeURL = () => HB + '?' + new URLSearchParams({ name: S.name, accent: S.accent });
+// Shortcut modifier: shown and accepted the same way everywhere ("Ctrl", "⌘", "Win", "Super")
+function modLabel() { const m = S.modKey, p = process.platform; return m === 'super' ? (p === 'darwin' ? '⌘' : p === 'win32' ? 'Win' : 'Super') : m === 'ctrl' ? (p === 'darwin' ? '⌃' : 'Ctrl') : (p === 'darwin' ? '⌘' : 'Ctrl'); }
+const fmtK = t => String(t).replace(/Ctrl/g, modLabel()).replace(/\bAlt(?=[+ )]|$)/g, process.platform === 'darwin' ? 'Option' : 'Alt');
+const acc = k => (S.modKey === 'super' ? 'Super' : S.modKey === 'ctrl' ? 'Ctrl' : 'CommandOrControl') + '+' + k;
+const modOn = i => (S.modKey === 'super' ? i.meta : S.modKey === 'ctrl' ? i.control : (process.platform === 'darwin' ? i.meta : i.control));
+const wpURL = () => { // custom wallpaper: only a file this app copied into its own data folder
+  if (S.wallpaper !== 'custom' || !/^wallpaper\.(png|jpe?g|webp|gif)$/.test(S.wallpaperFile)) return '';
+  const f = path.join(app.getPath('userData'), S.wallpaperFile);
+  try { return pathToFileURL(f).href + '?v=' + Math.round(fs.statSync(f).mtimeMs); } catch { return ''; }
+};
+let SITES_CACHE = null;
+function typeAheadList() { // [[name, url], …] best first: sites you visit most, then the built-in list. The home page does the matching.
+  try {
+    if (!SITES_CACHE) SITES_CACHE = fs.readFileSync(path.join(__dirname, 'native', 'data', 'sites.txt'), 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => l.split(/\s+/)).filter(a => a.length >= 2).map(([n, u]) => [n, u]);
+    const learned = hist.typeAheadData().split('\n').filter(Boolean).map(l => l.split('\t')).sort((a, b) => b[1] - a[1]).slice(0, 30)
+      .map(([h]) => { const bare = h.replace(/^www\./, ''), parts = bare.split('.'); return [parts.length <= 2 ? parts[0] : '', 'https://' + h]; });
+    const seen = new Set(), out = [];
+    for (const [n, u] of learned.concat(SITES_CACHE)) { const k = hostOf(u).replace(/^www\./, ''); if (!seen.has(k)) { seen.add(k); out.push([n, u]); } }
+    return out;
+  } catch { return []; }
+}
+const homeURL = () => HB + '?' + new URLSearchParams({ name: S.name, accent: S.accent, mod: modLabel(), wp: S.wallpaper, wpu: wpURL(), ql: S.quickLinks, prot: S.blockTrackers ? '1' : '0', sg: JSON.stringify(typeAheadList()) });
 const isHome = u => u.startsWith(HB);
 const hostOf = u => { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const rows = [
-  ['Ctrl+L / Ctrl+K', 'Command bar: URL, search, tab switcher'], ['Tab (in bar)', 'Accept the grey suggestion and open that site directly'],
-  ['→ (in bar)', 'Complete the suggestion text without opening'], ['Ctrl+T', 'New tab (Alt+Enter in bar too)'],
+  ['Ctrl+L', 'Address / search: the command bar on a web page, the big search bar on the home page'], ['Ctrl+K', 'Command bar anywhere: URL, search, tab switcher'], ['Tab (in bar)', 'Accept the grey suggestion and open that site directly'],
+  ['→ (in bar)', 'Complete the suggestion text without opening'], ['Ctrl+T', 'New tab (opens the home page with its search bar ready; Alt+Enter in the command bar also opens a tab)'],
   ['Ctrl+W / Ctrl+Shift+T', 'Close / reopen tab (the list survives restarts)'], ['Ctrl+H', 'History: pages and searches, search, delete, clear'], ['Ctrl+D', 'Bookmark this page (again: edit or remove it)'], ['Ctrl+Shift+O', 'Bookmarks: folders, search, import / export'], ['Ctrl+Tab / Ctrl+Shift+Tab', 'Next / previous tab (also Ctrl+PageDown / PageUp)'], ['Ctrl+Shift+PageUp / PageDown', 'Move the tab left / right'],
   ['Ctrl+Shift+P', 'Pin / unpin tab (pinned tabs stay first and ignore Ctrl+W)'], ['Ctrl+Shift+M', 'Mute / unmute tab  (◆ pinned · ♪ playing · ⊘ muted)'], ['Ctrl+Shift+D', 'Duplicate tab (keeps its back/forward history)'],
-  ['Ctrl+1…8, Ctrl+9', 'Jump to tab / last tab'], ['Alt+← / Alt+→  or  Ctrl+[ / ]', 'Back / forward'],
+  ['Ctrl+1…8, Ctrl+9', 'Jump to tab / last tab'], ['Alt+← / Alt+→  or  Ctrl+[ / ]', 'Back / forward (also the Back / Forward buttons in the bar, the mouse side buttons, and Ctrl+← / → on macOS)'], ['Settings → Shortcuts', 'Choose Ctrl, Super (Win / ⌘) or Auto as the main key'],
   ['Ctrl+R / F5', 'Reload (Ctrl+Shift+R: hard)'], ['Ctrl+F', 'Find (/text) · F3 / Shift+F3'],
   ['Ctrl + / − / 0', 'Zoom'], ['Ctrl+,', 'Settings'], ['Ctrl+B', 'Cycle layout: keyboard / left / right / top'],
   ['Ctrl+Shift+C', 'Copy URL'], ['F11', 'Fullscreen'],
@@ -54,7 +76,12 @@ const rows = [
   ['Ctrl+Shift+N', 'New private tab: nothing saved, storage erased when the last one closes'], ['Ctrl+Shift+E', 'New tab in a container (Work / Shopping / Banking: separate logins)'],
   ['Ctrl+Shift+Y', 'Privacy dashboard: level, what sites asked for vs what was blocked, permissions'], ['Shift+Esc', 'Task manager: memory / CPU per tab, put tabs to sleep'], ['Esc', 'Close panel / stop / clear find'], ['Ctrl+Q', 'Quit'],
 ];
-const HELP = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<title>Shortcuts</title><style>:root{color-scheme:light dark}body{font:14px system-ui;max-width:600px;margin:10vh auto;padding:0 20px;line-height:1.9}td:first-child{opacity:.55;padding-right:28px;white-space:nowrap}</style><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`);
+function helpURL() {
+  const css = ':root{color-scheme:light dark;--base:#e5e9f2;--fg:#1c2033;--mut:#646b84;--d:rgba(128,139,171,.5);--l:rgba(255,255,255,.95)}@media(prefers-color-scheme:dark){:root{--base:#1e2232;--fg:#e9ebf7;--mut:#98a0bd;--d:rgba(2,3,10,.78);--l:rgba(255,255,255,.06)}}' +
+    'body{margin:0;padding:7vh 20px;background:var(--base);color:var(--fg);font:14px/1.5 system-ui,sans-serif}main{max-width:700px;margin:0 auto;padding:22px 30px;border-radius:26px;box-shadow:9px 9px 22px var(--d),-9px -9px 22px var(--l)}' +
+    'h1{font-size:20px;margin:0 0 10px}td{padding:7px 0;border-bottom:1px solid rgba(120,130,160,.18);vertical-align:top}td:first-child{width:46%;padding-right:22px;color:var(--mut);font:600 12.5px ui-monospace,Menlo,Consolas,monospace}';
+  return 'data:text/html;charset=utf-8,' + encodeURIComponent(`<title>Shortcuts</title><style>${css}</style><main><h1>Shortcuts</h1><table>${rows.map(r => `<tr><td>${esc(fmtK(r[0]))}</td><td>${esc(fmtK(r[1]))}</td></tr>`).join('')}</table></main>`);
+}
 
 // ── Chromium switches: GPU speed + fewer background connections / ad-tech APIs ──
 app.commandLine.appendSwitch('enable-gpu-rasterization');
@@ -85,9 +112,12 @@ let win, bar, rail, hist, sess, bm, downloads, perms, tabs = [], cur = -1, barOp
 const panels = {}; let panel = ''; // lazily created overlay views ('settings', 'history'); `panel` = the open one
 const noUpgrade = new Set(), upgraded = new Set();
 const cw = () => tabs[cur].webContents;
-const RAIL = 52, TOP = 40;
+const RAIL = 64, TOP = 52;
 const nh = wc => wc.navigationHistory || wc; // newer Electron moved back/forward here
 const back = wc => nh(wc).goBack(), fwd = wc => nh(wc).goForward();
+const goBack = () => { const wc = cw(); if (!nh(wc).canGoBack()) return flash('Nothing to go back to'); back(wc); };
+const goFwd = () => { const wc = cw(); if (!nh(wc).canGoForward()) return flash('Nothing to go forward to'); fwd(wc); };
+const navState = () => { const v = tabs[cur]; if (!v || v.webContents.isDestroyed()) return {}; const wc = v.webContents; return { back: !v._pending && nh(wc).canGoBack(), fwd: !v._pending && nh(wc).canGoForward(), loading: wc.isLoading() }; };
 
 const customOK = () => /^https:\/\/[^\s%]+[^\s]*%s[^\s]*$/.test(S.engineCustom);
 const engineURL = q => (customOK() ? S.engineCustom.replace('%s', encodeURIComponent(q)) : S.engine + encodeURIComponent(q));
@@ -153,7 +183,7 @@ function setupSession(ses, part) {
     if (!pendingAsk.has(key)) { // one dialog per site+permission, however many requests arrive
       const what = perm === 'media' && det.mediaTypes && det.mediaTypes.length ? 'to use your ' + det.mediaTypes.map(t => (t === 'video' ? 'camera' : 'microphone')).join(' and ') : PROMPT[perm], priv = isPrivatePart(part);
       pendingAsk.set(key, dialog.showMessageBox(win, { type: 'question', buttons: ['Block', 'Block always', 'Allow for 1 hour', 'Allow always'], defaultId: 0, cancelId: 0, noLink: true,
-        message: `${host} wants ${what}`, detail: priv ? 'Private tab: nothing is remembered after the last private tab closes.' : 'You can review this later in the Privacy dashboard (Ctrl+Shift+Y).' })
+        message: `${host} wants ${what}`, detail: priv ? 'Private tab: nothing is remembered after the last private tab closes.' : fmtK('You can review this later in the Privacy dashboard (Ctrl+Shift+Y).') })
         .then(r => {
           const i = r.response;
           if (i === 0) perms.blockNow(part, origin, perm); else if (i === 1) perms.always(part, origin, perm, 'deny', !priv);
@@ -240,15 +270,17 @@ app.on('before-quit', e => {
 function layout() {
   const [w, h] = win.getContentSize(), L = S.layout;
   const x = L === 'left' ? RAIL : 0, y = L === 'top' ? TOP : 0, pw = w - (L === 'left' || L === 'right' ? RAIL : 0), ph = h - y;
-  tabs.forEach(v => v.setBounds({ x, y, width: pw, height: ph }));
-  rail.setVisible(L !== 'keyboard');
+  const hf = tabs[cur] && tabs[cur]._htmlFs; // a page (e.g. a video) is full screen: it gets the whole window
+  tabs.forEach(v => v.setBounds(hf && v === tabs[cur] ? { x: 0, y: 0, width: w, height: h } : { x, y, width: pw, height: ph }));
+  rail.setVisible(L !== 'keyboard' && !hf);
   rail.setBounds(L === 'top' ? { x: 0, y: 0, width: w, height: TOP } : L === 'left' ? { x: 0, y: 0, width: RAIL, height: h } : { x: w - RAIL, y: 0, width: RAIL, height: h });
   if (panel && panels[panel]) panels[panel].setBounds({ x, y, width: pw, height: ph });
+  if (fsOn) positionFs();
   if (barOpen) sizeBar(barH);
 }
 function sizeBar(h) {
   barH = h;
-  const [w, ch] = win.getContentSize(), bw = Math.min(680, w);
+  const [w, ch] = win.getContentSize(), bw = Math.min(744, w); // 680px card + room for its shadow
   bar.setBounds({ x: Math.round((w - bw) / 2), y: 0, width: bw, height: Math.min(h, ch) });
 }
 
@@ -262,9 +294,9 @@ const snapshot = () => { // private tabs are never saved
   return { tabs: tabsOut, cur: Math.max(list.indexOf(tabs[cur]), 0) };
 };
 const sessionSoon = () => { if (win && !win.isDestroyed() && tabs.length) sess.save(snapshot()); };
-const state = shot => ({ s: S, cur, shot, blocked, eng: native.kind, bl: native.blocklistSize(), tabs: tabs.map(tabInfo) });
+const state = shot => ({ s: S, cur, shot, nav: navState(), fs: !!(win && !win.isDestroyed() && win.isFullScreen()), ver: require('./package.json').version, blocked, eng: native.kind, bl: native.blocklistSize(), tabs: tabs.map(tabInfo) });
 let flashMsg = '', flashT = 0;
-const flash = m => { flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ''; push(); }, 3000); push(); };
+const flash = m => { flashMsg = fmtK(m); clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ''; push(); }, 3000); push(); };
 function push() {
   if (!tabs[cur]) return;
   const st = state();
@@ -302,8 +334,9 @@ function contextMenu(wc, p) {
     { label: 'Back', enabled: nh(wc).canGoBack(), click: () => back(wc) },
     { label: 'Forward', enabled: nh(wc).canGoForward(), click: () => fwd(wc) },
     { label: 'Reload', click: () => wc.reload() },
+    { label: win.isFullScreen() ? 'Exit full screen' : 'Full screen', accelerator: 'F11', registerAccelerator: false, click: () => toggleFs() },
     { type: 'separator' },
-    { label: 'Inspect Element', accelerator: 'CommandOrControl+Shift+I', registerAccelerator: false, click: () => inspect(wc, p.x, p.y) },
+    { label: 'Inspect Element', accelerator: acc('Shift+I'), registerAccelerator: false, click: () => inspect(wc, p.x, p.y) },
   );
   Menu.buildFromTemplate(t).popup({ window: win });
 }
@@ -388,7 +421,9 @@ function makeTab(opts = {}) {
   const wc = v.webContents;
   wc.setWebRTCIPHandlingPolicy('default_public_interface_only'); // no local-IP leak, calls still work
   wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown') v._gesture = Date.now(); hotkey(e, i); });
-  wc.on('before-mouse-event', (_, m) => { if (m.type === 'mouseDown') v._gesture = Date.now(); });
+  wc.on('before-mouse-event', (_, m) => { if (m.type === 'mouseDown') v._gesture = Date.now(); else if (m.type === 'mouseMove' && m.y <= 3 && win.isFullScreen() && !fsOn) showFs(); }); // touch the top edge: the exit button comes back
+  wc.on('enter-html-full-screen', () => { v._htmlFs = true; v._fsWas = userFs; if (!win.isFullScreen()) win.setFullScreen(true); layout(); showFs(); });
+  wc.on('leave-html-full-screen', () => { v._htmlFs = false; if (!v._fsWas && win.isFullScreen()) win.setFullScreen(false); layout(); });
   wc.on('context-menu', (_, p) => contextMenu(wc, p));
   wc.setWindowOpenHandler(({ url }) => {
     if (!hasGesture(v)) { note(v, 'popup'); return { action: 'deny' }; } // popup without a click/keypress
@@ -405,6 +440,10 @@ function makeTab(opts = {}) {
       else if (x.pathname === '/type') openBar(false, x.searchParams.get('q') || '');
       else if (x.pathname === '/http') { const t = x.searchParams.get('u') || ''; if (/^http:\/\//i.test(t)) { noUpgrade.add(hostOf(t)); load(wc, t); } }
       else if (x.pathname === '/unsafe') { const t = x.searchParams.get('u') || ''; if (/^https?:\/\//i.test(t)) { allowMal.add(hostOf(t)); load(wc, t); } }
+      else if (x.pathname === '/panel') { const n = x.searchParams.get('name'); if (n === 'privacy') openPanel('privacy'); else if (n === 'settings') openPanel('settings', { section: x.searchParams.get('section') || undefined }); }
+      else if (x.pathname === '/theme') { const to = x.searchParams.get('to'); if (to === 'light' || to === 'dark') set({ theme: to }); }
+      else if (x.pathname === '/wp') { const v = x.searchParams.get('set'); if (v) set({ wallpaper: v }); else if (x.searchParams.get('pick')) pickWallpaper(); }
+      else if (x.pathname === '/ql') quickLinkCmd(x.searchParams);
       else if (x.pathname === '/retry') { const t = x.searchParams.get('u') || ''; load(wc, /^https?:\/\//i.test(t) || isHome(t) ? t : homeURL()); }
       else { const q = x.searchParams.get('q') || ''; const r = resolve(q); if (r.query && S.saveSearches && !v._ct.private) hist.addSearch(r.query); load(wc, r.url); }
     } else if (!/^https?:/i.test(u)) { e.preventDefault(); externalLink(v, u); } // mailto:, tel:… ask first; file:, javascript:… blocked
@@ -422,11 +461,13 @@ function makeTab(opts = {}) {
       p: 'The page stopped responding and was shut down. Your other tabs are not affected.', actions: [{ label: 'Reload', href: RETRY(v._last || homeURL()) }] })); });
   });
   wc.on('audio-state-changed', () => push());
+  wc.on('did-start-loading', () => { if (v === tabs[cur]) push(); });
+  wc.on('did-stop-loading', () => { if (v === tabs[cur]) push(); });
   wc.on('found-in-page', (_, r) => { if (r.finalUpdate) { findStatus = r.matches ? `find ${r.activeMatchOrdinal}/${r.matches}` : 'find: no matches'; push(); } });
   wc.on('page-title-updated', (_, t) => { v._title = t; if (v._hid) hist.setTitle(v._hid, t); push(); sessionSoon(); });
   wc.on('page-favicon-updated', (_, f) => { v._icon = f[0] || ''; push(); });
   wc.on('did-navigate', (_, u) => { v._icon = ''; v._blocked = { popup: 0, link: 0 }; remember(v, u); recordVisit(v, u, ''); if (!v._zoomed) wc.setZoomLevel(S.zoom); push(); sessionSoon(); });
-  wc.on('did-navigate-in-page', (_, u, isMain) => { if (isMain) { remember(v, u); recordVisit(v, u, wc.getTitle()); sessionSoon(); } });
+  wc.on('did-navigate-in-page', (_, u, isMain) => { if (isMain) { remember(v, u); recordVisit(v, u, wc.getTitle()); push(); sessionSoon(); } });
   win.contentView.addChildView(v);
   return v;
 }
@@ -471,7 +512,7 @@ function closeTab(force) {
   const v = tabs[cur], i = cur;
   if (v._pinned && !force) return flash('Pinned tab: unpin it (Ctrl+Shift+P) to close it');
   removeTab(v);
-  if (!tabs.length) { cur = -1; newTab(); openBar(false); return; }
+  if (!tabs.length) { cur = -1; newTab(); return; }
   show(Math.min(i, tabs.length - 1)); // (show also saves the session)
 }
 function closeOthers(keep) { // pinned tabs stay
@@ -518,9 +559,9 @@ function duplicateTab(v) {
 function tabMenu(i) {
   const v = tabs[i]; if (!v) return;
   Menu.buildFromTemplate([
-    { label: v._pinned ? 'Unpin tab' : 'Pin tab', accelerator: 'CommandOrControl+Shift+P', registerAccelerator: false, click: () => setPinned(v, !v._pinned) },
-    { label: 'Duplicate tab', accelerator: 'CommandOrControl+Shift+D', registerAccelerator: false, click: () => duplicateTab(v) },
-    { label: v.webContents.isAudioMuted() ? 'Unmute tab' : 'Mute tab', accelerator: 'CommandOrControl+Shift+M', registerAccelerator: false, click: () => toggleMute(v) },
+    { label: v._pinned ? 'Unpin tab' : 'Pin tab', accelerator: acc('Shift+P'), registerAccelerator: false, click: () => setPinned(v, !v._pinned) },
+    { label: 'Duplicate tab', accelerator: acc('Shift+D'), registerAccelerator: false, click: () => duplicateTab(v) },
+    { label: v.webContents.isAudioMuted() ? 'Unmute tab' : 'Mute tab', accelerator: acc('Shift+M'), registerAccelerator: false, click: () => toggleMute(v) },
     { label: 'Reload', click: () => { if (v._pending) show(tabs.indexOf(v)); else v.webContents.reload(); } },
     { type: 'separator' },
     { label: 'Close tab', click: () => { show(tabs.indexOf(v)); closeTab(true); } },
@@ -573,6 +614,11 @@ function set(o) {
   if (!/^https:\/\//.test(S.engine)) S.engine = D.engine;
   if (!['keyboard', 'top', 'left', 'right'].includes(S.layout)) S.layout = D.layout;
   if (!['home', 'restore', 'page'].includes(S.startup)) S.startup = D.startup;
+  if (!['auto', 'ctrl', 'super'].includes(S.modKey)) S.modKey = 'auto';
+  if (!['waves', 'sky', 'sand', 'mint', 'custom'].includes(S.wallpaper)) S.wallpaper = 'waves';
+  if (!/^wallpaper\.(png|jpe?g|webp|gif)$/.test(S.wallpaperFile)) S.wallpaperFile = '';
+  if (S.wallpaper === 'custom' && !S.wallpaperFile) S.wallpaper = 'waves';
+  try { const q = JSON.parse(S.quickLinks); if (!Array.isArray(q)) throw 0; S.quickLinks = JSON.stringify(q.filter(l => l && /^https?:\/\/\S+$/i.test(l.u) && typeof l.t === 'string').slice(0, 8).map(l => ({ u: l.u, t: l.t.slice(0, 30) }))); } catch { S.quickLinks = D.quickLinks; }
   if (S.startPage && !/^https?:\/\/\S+$/i.test(S.startPage)) S.startPage = '';
   for (const k of ['downloadDir', 'homepage', 'engineCustom', 'dohTemplate', 'proxy']) S[k] = String(S[k]).trim().slice(0, 500);
   for (const k of ['customBlock', 'autoClear']) S[k] = String(S[k]).slice(0, 20000);
@@ -593,11 +639,11 @@ function set(o) {
   if (ch.includes('zoom')) tabs.forEach(v => { if (!v._zoomed && !v._pending) v.webContents.setZoomLevel(S.zoom); });
   if (ch.includes('wipe')) { applyPersist(); if (S.wipe) purgeFiles(); else sessionSoon(); } // wipe on → nothing is written to disk any more
   applyTheme(); layout(); push();
-  if (ch.some(k => ['name', 'accent'].includes(k))) tabs.forEach(v => { if (isHome(v.webContents.getURL())) load(v.webContents, homeURL()); });
+  if (ch.some(k => ['name', 'accent', 'modKey', 'wallpaper', 'wallpaperFile', 'quickLinks', 'blockTrackers'].includes(k))) tabs.forEach(v => { if (isHome(v.webContents.getURL())) load(v.webContents, homeURL()); });
 }
 function applyTheme() {
   nativeTheme.themeSource = ['light', 'dark'].includes(S.theme) ? S.theme : 'system';
-  if (process.platform !== 'darwin') win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#121214' : '#f2f2f5');
+  if (process.platform !== 'darwin') win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1e2232' : '#e5e9f2');
 }
 
 function bookmarkPage() {
@@ -615,11 +661,12 @@ const zoom = d => { tabs[cur]._zoomed = true; cw().setZoomLevel(cw().getZoomLeve
 
 function hotkey(e, i) {
   if (i.type !== 'keyDown') return;
-  const mod = process.platform === 'darwin' ? i.meta : i.control, k = i.key.toLowerCase(), s = i.shift, wc = cw();
+  const mod = modOn(i), k = i.key.toLowerCase(), s = i.shift, wc = cw();
   let h = true;
   if (mod && !s && !i.alt) {
-    if (k === 'l' || k === 'k') openBar(false);
-    else if (k === 't') openBar(true);
+    if (k === 'l') { if (isHome(wc.getURL())) focusHome(); else openBar(false); } // on the home page the big search bar is the place to type
+    else if (k === 'k') openBar(false); // the command bar / tab switcher, anywhere
+    else if (k === 't') newTab();
     else if (k === 'w') closeTab();
     else if (k === 'r') wc.reload();
     else if (k === 'f') openBar(false, '/');
@@ -631,12 +678,14 @@ function hotkey(e, i) {
     else if (k === 's') savePage();
     else if (k === 'd') bookmarkPage();
     else if (k === 'b') { const L = ['keyboard', 'left', 'right', 'top']; set({ layout: L[(L.indexOf(S.layout) + 1) % 4] }); }
-    else if (k === '[') back(wc);
-    else if (k === ']') fwd(wc);
+    else if (k === '[') goBack();
+    else if (k === ']') goFwd();
+    else if (process.platform === 'darwin' && k === 'arrowleft') goBack();
+    else if (process.platform === 'darwin' && k === 'arrowright') goFwd();
     else if (k === '=' || k === '+') zoom(0.5);
     else if (k === '-') zoom(-0.5);
     else if (k === '0') { tabs[cur]._zoomed = false; wc.setZoomLevel(S.zoom); }
-    else if (k === '/') newTab(HELP);
+    else if (k === '/') newTab(helpURL());
     else if (k === 'tab' || k === 'pagedown') go(1);
     else if (k === 'pageup') go(-1);
     else if (k === 'q') app.quit();
@@ -662,25 +711,69 @@ function hotkey(e, i) {
     else if (k === '+') zoom(0.5);
     else h = false;
   } else if (i.alt && !mod) {
-    if (k === 'arrowleft') back(wc); else if (k === 'arrowright') fwd(wc); else h = false;
+    if (k === 'arrowleft') goBack(); else if (k === 'arrowright') goFwd(); else h = false;
   } else if (k === 'f5') wc.reload();
-  else if (k === 'f11') win.setFullScreen(!win.isFullScreen());
+  else if (k === 'f11') toggleFs();
   else if (k === 'f12') toggleDev(wc);
   else if (k === 'f3') findNext(!s);
   else if (k === 'escape' && s && !panel) openPanel('tasks');
   else if (k === 'escape') {
     if (panel) closePanel(); else if (barOpen) closeBar();
-    else { wc.stopFindInPage('clearSelection'); lastFind = ''; findStatus = ''; push(); wc.stop(); }
+    else if (tabs[cur]._htmlFs) exitHtmlFs(tabs[cur]);
+    else if (win.isFullScreen()) win.setFullScreen(false);
+    else if (lastFind) { wc.stopFindInPage('clearSelection'); lastFind = ''; findStatus = ''; push(); }
+    else if (wc.isLoading()) wc.stop();
+    else h = false; // nothing to do here: let the page have Esc (dialogs, menus, video players …)
   } else h = false;
   if (h) e.preventDefault();
 }
 
-function newPrivateTab() { newTab(homeURL(), { ct: PRIVATE }); openBar(false); }
+function quickLinkCmd(p) { // home page shortcuts: add / remove
+  let list = []; try { list = JSON.parse(S.quickLinks); } catch {}
+  if (p.has('add')) {
+    let u = (p.get('add') || '').trim(); if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    try {
+      const x = new URL(u); if (!x.hostname.includes('.') && x.hostname !== 'localhost') throw new Error('host');
+      if (list.length >= 8) flash('You can keep up to 8 shortcuts');
+      else if (!list.some(l => l.u === x.href)) { const lab = x.hostname.replace(/^www\./, '').split('.')[0]; list.push({ u: x.href, t: lab.charAt(0).toUpperCase() + lab.slice(1) }); }
+    } catch { flash('That does not look like a web address'); }
+  } else if (p.has('del')) { const i = Number(p.get('del')); if (Number.isInteger(i) && list[i]) list.splice(i, 1); }
+  set({ quickLinks: JSON.stringify(list) });
+}
+async function pickWallpaper() {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });
+  if (r.canceled || !r.filePaths[0]) return;
+  const src = r.filePaths[0], ext = path.extname(src).toLowerCase(), dir = app.getPath('userData');
+  try {
+    if (!/^\.(png|jpe?g|webp|gif)$/.test(ext) || fs.statSync(src).size > 15 * 1024 * 1024) return flash('Choose a PNG, JPG, WebP or GIF under 15 MB');
+    const name = 'wallpaper' + ext;
+    for (const f of fs.readdirSync(dir)) if (/^wallpaper\./.test(f) && f !== name) fs.rmSync(path.join(dir, f), { force: true });
+    fs.copyFileSync(src, path.join(dir, name)); set({ wallpaperFile: name, wallpaper: 'custom' });
+  } catch { flash('Could not use that image'); }
+}
+
+// ── full screen: Esc / F11 / on-screen button always get you out (window full screen and a page's own, e.g. video)
+let fsView = null, fsOn = false, fsT = 0, userFs = false;
+const positionFs = () => { const [w] = win.getContentSize(); fsView.setBounds({ x: w - 278, y: 6, width: 266, height: 98 }); };
+async function showFs() {
+  if (!win.isFullScreen()) return;
+  if (!fsView) fsView = await makeUI('fsexit.html');
+  if (!win.isFullScreen()) return;
+  positionFs(); if (!fsOn) { win.contentView.addChildView(fsView); fsOn = true; }
+  fsView.webContents.send('state', state()); clearTimeout(fsT); fsT = setTimeout(hideFs, 3800);
+}
+function hideFs() { clearTimeout(fsT); if (fsOn && fsView) { win.contentView.removeChildView(fsView); fsOn = false; } }
+const exitHtmlFs = v => v.webContents.executeJavaScript('document.fullscreenElement && document.exitFullscreen()', true).catch(() => {});
+function toggleFs() { const v = tabs[cur]; if (v && v._htmlFs) return exitHtmlFs(v); userFs = !win.isFullScreen(); win.setFullScreen(!win.isFullScreen()); }
+function exitFullscreen() { const v = tabs[cur]; if (v && v._htmlFs) exitHtmlFs(v); else win.setFullScreen(false); }
+
+const focusHome = () => { const wc = cw(); wc.focus(); wc.executeJavaScript("(()=>{const q=document.getElementById('q'); if (q) { q.focus(); q.select(); }})()").catch(() => {}); };
+function newPrivateTab() { newTab(homeURL(), { ct: PRIVATE }); }
 function containerMenu() {
   Menu.buildFromTemplate([
-    ...CONTAINERS.map(c => ({ label: `New ${c.name} tab`, click: () => { newTab(homeURL(), { ct: c }); openBar(false); } })),
+    ...CONTAINERS.map(c => ({ label: `New ${c.name} tab`, click: () => newTab(homeURL(), { ct: c }) })),
     { type: 'separator' },
-    { label: 'New private tab', accelerator: 'CommandOrControl+Shift+N', registerAccelerator: false, click: newPrivateTab },
+    { label: 'New private tab', accelerator: acc('Shift+N'), registerAccelerator: false, click: newPrivateTab },
   ]).popup({ window: win });
 }
 
@@ -798,7 +891,8 @@ ipcMain.handle('bm:import', async (e, into) => {
 ipcMain.on('ui:bopen', (e, url, nt) => { if (!fromPanel(e, 'bookmarks') || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return; closePanel(); navigateText(url, !!nt); });
 ipcMain.on('ui:bookmarks', () => openPanel('bookmarks'));
 ipcMain.on('ui:tab', (_, i) => { if (!Number.isInteger(i) || !tabs[i]) return; closeBar(); show(i); });
-ipcMain.on('ui:new', () => openBar(true));
+ipcMain.on('ui:new', () => newTab());
+ipcMain.on('ui:closeBar', () => closeBar());
 ipcMain.on('ui:settings', () => openSettings());
 ipcMain.on('ui:closeSettings', () => closePanel());
 ipcMain.on('ui:closePanel', () => closePanel());
@@ -807,6 +901,12 @@ ipcMain.on('ui:move', (_, from, to) => moveTab(from, to));
 ipcMain.on('ui:mute', (_, i) => { if (tabs[i]) toggleMute(tabs[i]); });
 ipcMain.on('ui:tabmenu', (_, i) => tabMenu(i));
 ipcMain.on('ui:privacy', () => openPanel('privacy'));
+ipcMain.on('ui:back', () => goBack());
+ipcMain.on('ui:fullscreen', () => toggleFs());
+ipcMain.on('ui:exitfs', () => exitFullscreen());
+ipcMain.on('ui:pickwallpaper', () => pickWallpaper());
+ipcMain.on('ui:fwd', () => goFwd());
+ipcMain.on('ui:reload', () => { const wc = cw(); if (wc.isLoading()) wc.stop(); else wc.reload(); });
 ipcMain.on('ui:downloads', () => openPanel('downloads'));
 ipcMain.on('ui:tasks', () => openPanel('tasks'));
 ipcMain.on('ui:newmenu', () => containerMenu());
@@ -883,10 +983,14 @@ app.whenReady().then(async () => {
   applyTheme();
   nativeTheme.on('updated', applyTheme);
   win.on('resize', layout);
+  win.on('enter-full-screen', () => { showFs(); push(); });
+  win.on('leave-full-screen', () => { hideFs(); userFs = false; const v = tabs[cur]; if (v && v._htmlFs) exitHtmlFs(v); push(); layout(); });
+  win.on('app-command', (e, cmd) => { if (cmd === 'browser-backward') goBack(); else if (cmd === 'browser-forward') goFwd(); }); // Windows: mouse side buttons / media keys
+  win.on('swipe', (e, dir) => { if (dir === 'left') goBack(); else if (dir === 'right') goFwd(); }); // macOS trackpad
   win.on('close', () => { if (!S.wipe) saveSessionNow(); });
   if (S.startup === 'restore' && saved) restoreTabs(saved.tabs, saved.cur);
   else if (S.startup === 'page' && S.startPage) newTab(S.startPage);
-  else { newTab(); openBar(false); }
+  else newTab();
   setImmediate(() => console.log(`[minimal] engine: ${native.kind === 'rust' ? 'Rust native' : 'JS fallback'} · ${native.blocklistSize()} blocklist entries`));
 });
 app.on('window-all-closed', () => app.quit());

@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="tokens.css">
+<style>
+  html, body { margin:0; background:transparent; overflow:hidden; font:13px system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--fg); }
+  #w { padding:12px 16px 36px; }
+  button { width:100%; display:flex; align-items:center; gap:10px; border:0; cursor:pointer; padding:11px 15px; border-radius:16px; color:var(--fg); background:var(--grad); box-shadow:var(--raise-s),var(--bevel),0 14px 24px -10px rgba(20,24,60,.4); transition:transform .15s; }
+  button:hover { transform:translateY(-1px); } button:active { background:var(--grad-in); box-shadow:var(--inset-s); }
+  svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  kbd { margin-left:auto; padding:2px 7px; border-radius:7px; font:600 11px ui-monospace,Menlo,Consolas,monospace; background:var(--grad); box-shadow:var(--raise-xs),var(--bevel); }
+</style>
+<div id="w"><button id="x" aria-label="Exit full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Exit full screen<kbd>F11</kbd></button></div>
+<script>
+  document.getElementById('x').onclick = () => api.send('exitfs');
+  api.onState(({ s }) => { document.documentElement.style.setProperty('--ac', s.accent); });
+</script>

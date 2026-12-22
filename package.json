@@ -30,7 +30,6 @@
       "preload.js",
       "page-preload.js",
       "*.html",
-      "ui.css",
       "src/**",
       "data/**",
       "native/index.js",
@@ -44,7 +43,10 @@
       "!scripts",
       "fonts/**",
       "build/icon.png",
-      "package.json"
+      "package.json",
+      "*.css",
+      "kbd.js",
+      "assets/**"
     ],
     "asarUnpack": [
       "native/*.node"

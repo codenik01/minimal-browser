@@ -1,0 +1,23 @@
+/* Design tokens: neo-skeuomorphic soft-3D surfaces. Light and dark, one accent colour (--ac). */
+:root {
+  color-scheme: light dark; --ac:#7c8cff;
+  --base:#e5e9f2; --base-hi:#f2f5fb; --base-lo:#d8ddea; --fg:#1c2033; --mut:#646b84;
+  --sh-d:rgba(128,139,171,.52); --sh-l:rgba(255,255,255,.96);
+  --glass:color-mix(in srgb,var(--base) 80%,transparent); --glass-edge:rgba(255,255,255,.75); --line:rgba(110,120,155,.2);
+  --layer-a:rgba(255,255,255,.5); --layer-b:rgba(255,255,255,.26);
+  --raise:7px 7px 16px var(--sh-d),-7px -7px 16px var(--sh-l);
+  --raise-s:4px 4px 9px var(--sh-d),-4px -4px 9px var(--sh-l);
+  --raise-xs:2px 2px 5px var(--sh-d),-2px -2px 5px var(--sh-l);
+  --inset:inset 4px 4px 9px var(--sh-d),inset -4px -4px 9px var(--sh-l);
+  --inset-s:inset 2px 2px 5px var(--sh-d),inset -2px -2px 5px var(--sh-l);
+  --bevel:inset 1px 1px 1px rgba(255,255,255,.8),inset -1px -1px 1px rgba(100,110,145,.16);
+  --float:0 26px 60px rgba(40,48,86,.3),0 8px 18px rgba(40,48,86,.16);
+  --grad:linear-gradient(145deg,var(--base-hi),var(--base-lo)); --grad-in:linear-gradient(145deg,var(--base-lo),var(--base-hi));
+}
+@media (prefers-color-scheme:dark) { :root {
+  --base:#1e2232; --base-hi:#282d42; --base-lo:#171a27; --fg:#e9ebf7; --mut:#98a0bd;
+  --sh-d:rgba(2,3,10,.78); --sh-l:rgba(255,255,255,.065);
+  --glass-edge:rgba(255,255,255,.13); --line:rgba(255,255,255,.09); --layer-a:rgba(255,255,255,.12); --layer-b:rgba(255,255,255,.055);
+  --bevel:inset 1px 1px 1px rgba(255,255,255,.09),inset -1px -1px 1px rgba(0,0,0,.42);
+  --float:0 28px 70px rgba(0,0,0,.62),0 8px 20px rgba(0,0,0,.42);
+} }

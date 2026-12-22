@@ -51,6 +51,7 @@
     let rep = data.current;
     const names = [...new Set([data.current.site, ...data.sites.map(x => x.site)].filter(Boolean))];
     if (document.activeElement !== $('site')) { $('site').replaceChildren(...names.map(n => Object.assign(mk('option', '', n === data.current.site ? n + '  (this tab)' : n), { value: n }))); $('site').value = site && names.includes(site) ? site : data.current.site; }
+    $('site').style.display = names.length ? '' : 'none'; // nothing recorded yet: no empty dropdown
     site = $('site').value || data.current.site;
     if (site && site !== data.current.site) rep = await api.pv('report', site);
     $('counts').replaceChildren(...Object.keys(LABEL).filter(k => rep.n[k]).map(k => { const c = mk('span', 'chip'); c.append(mk('b', '', rep.n[k]), document.createTextNode(LABEL[k])); return c; }));

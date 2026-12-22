@@ -1,118 +1,180 @@
-<!doctype html><meta charset="utf-8">
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="ui.css">
 <style>
-  :root { color-scheme:light dark; --fg:#14141a; --card:rgba(255,255,255,.62); --bd:rgba(0,0,0,.1); --mut:#777; --ac:#7c8cff; }
-  @media (prefers-color-scheme:dark) { :root { --fg:#ececf2; --card:rgba(30,30,38,.55); --bd:rgba(255,255,255,.12); --mut:#999; } }
-  html, body { margin:0; height:100%; overflow:hidden; font:14px system-ui,sans-serif; color:var(--fg); background:rgba(0,0,0,.45); }
-  #bg { position:fixed; inset:-30px; background-size:cover; filter:blur(22px) brightness(.75) saturate(1.3); }
-  body > .c { position:relative; height:100%; display:grid; place-items:center; }
-  #card { width:min(440px,92%); max-height:92%; overflow:auto; box-sizing:border-box; padding:22px 24px; border-radius:20px;
-          background:var(--card); border:1px solid var(--bd); backdrop-filter:blur(30px) saturate(1.6);
-          box-shadow:0 20px 60px #0006, inset 0 1px 0 rgba(255,255,255,.15); animation:in .25s cubic-bezier(.2,.8,.2,1); }
-  @keyframes in { from { opacity:0; transform:translateY(10px) scale(.97); } }
-  h2 { margin:0 0 14px; font-weight:500; font-size:16px; }
-  .row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:9px 0; }
-  .row > label { color:var(--mut); }
-  input[type=text] { width:200px; padding:7px 10px; border-radius:9px; border:1px solid var(--bd); background:transparent; color:var(--fg); font:inherit; outline:0; }
-  input[type=text]:focus { border-color:var(--ac); box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent); }
-  .seg { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
-  .seg button { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--bd); border-radius:8px; padding:5px 10px; transition:all .15s; }
-  .seg button.on { background:color-mix(in srgb,var(--ac) 25%,transparent); border-color:var(--ac); }
-  .sw { width:22px; height:22px; border-radius:50%; border:2px solid transparent; transition:transform .15s; } .sw:hover { transform:scale(1.15); } .sw.on { border-color:var(--fg); }
-  .tg { width:38px; height:22px; border-radius:11px; background:var(--bd); position:relative; transition:background .2s; }
-  .tg::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .2s; }
-  .tg.on { background:var(--ac); } .tg.on::after { transform:translateX(16px); }
-  .bt { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--bd); border-radius:8px; padding:5px 12px; }
-  .bt:hover { border-color:var(--ac); }
-  .hd { margin-top:10px; padding-top:12px; border-top:1px solid var(--bd); font-weight:500; }
-  small { display:block; margin-top:12px; color:var(--mut); }
-  .noanim * { animation:none!important; transition:none!important; }
+  [hidden] { display:none!important; }
+  #card { width:min(1000px,95%); height:min(90%,740px); padding:0; display:grid; grid-template-columns:238px minmax(0,1fr); grid-template-rows:minmax(0,1fr); overflow:hidden; }
+  aside, main { min-height:0; }
+  aside { display:flex; flex-direction:column; gap:14px; padding:22px 16px 16px; border-right:1px solid var(--line); background:linear-gradient(180deg,rgba(255,255,255,.14),transparent); }
+  .brand { display:flex; align-items:center; gap:10px; padding:0 6px; font-weight:700; font-size:17px; }
+  .brand i { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; background:linear-gradient(145deg,#fff,#eceefb); box-shadow:var(--raise-xs); } .brand i img { width:22px; display:block; }
+  #nav { display:flex; flex-direction:column; gap:6px; overflow:auto; flex:1; min-height:0; padding:4px; margin:0 -4px; }
+  .navb { display:flex; align-items:center; gap:11px; width:100%; padding:10px 13px; border:0; border-radius:13px; background:transparent; color:var(--mut); cursor:pointer; text-align:left; transition:all .18s; }
+  .navb:hover { color:var(--fg); background:var(--grad); box-shadow:var(--raise-xs),var(--bevel); }
+  .navb.on { color:var(--ac); background:var(--grad-in); box-shadow:var(--inset-s); font-weight:600; }
+  .navb svg { flex:none; }
+  .ver { color:var(--mut); font-size:12px; padding:0 8px; }
+  main { display:flex; flex-direction:column; min-width:0; padding:24px 26px 0; }
+  h2 { margin:0 0 16px; font-size:21px; font-weight:650; letter-spacing:.01em; }
+  #body { flex:1; overflow:auto; margin:0 -14px; padding:6px 14px 28px; }
+  section { animation:fade .25s ease; } @keyframes fade { from { opacity:0; transform:translateY(6px); } }
+  .gt { margin:8px 6px 10px; font-size:11.5px; font-weight:650; letter-spacing:.09em; text-transform:uppercase; color:var(--mut); }
+  .group { margin:0 0 24px; padding:2px 16px; border-radius:22px; background:var(--grad); box-shadow:var(--raise),var(--bevel); transition:transform .2s, box-shadow .2s; }
+  .sr { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:15px 2px; border-bottom:1px solid var(--line); }
+  .sr:last-child { border-bottom:0; } .sr.nw { display:none; }
+  .lab { flex:1; min-width:0; } .lab b { font-weight:550; } .desc { display:block; color:var(--mut); font-size:12.2px; margin-top:3px; line-height:1.5; }
+  .ctrl { flex:none; max-width:60%; display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:wrap; }
+  .ctrl input[type=text] { width:290px; }
+  .combo { display:inline-flex; gap:4px; align-items:center; } .keys { display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:flex-end; align-items:center; } .keys .or { color:var(--mut); font-size:12px; }
+  .sectag { display:inline-block; margin-left:8px; padding:1px 9px; font-size:11px; font-weight:500; border-radius:9px; background:var(--grad-in); box-shadow:var(--inset-s); color:var(--mut); }
+  .about { text-align:center; padding:26px 0 22px; line-height:1.7; }
+  .logo { width:96px; height:96px; margin:0 auto 14px; border-radius:28px; display:grid; place-items:center; background:linear-gradient(145deg,#fff,#eceefb); box-shadow:var(--raise),var(--bevel); } .logo img { width:64px; display:block; }
+  .about h3 { margin:0; font-size:20px; } .about .by { font-family:'Instrument Serif',Georgia,serif; font-style:italic; font-size:17px; color:var(--mut); }
 </style>
 <div id="bg"></div>
-<div class="c"><div id="card"><h2>Settings</h2><div id="f"></div>
-  <small id="info"></small>
-  <small>“Clear everything on exit” also deletes history, searches, the saved session and closed tabs, and stops them being written to disk. Bookmarks are never deleted by it.</small>
-  <small>Ctrl+B cycles layout · Esc closes · Ctrl+/ lists every shortcut · Ctrl+Shift+Del clears data now</small></div></div>
+<div class="c"><div id="card" role="dialog" aria-label="Settings">
+  <aside>
+    <div class="brand"><i><img src="assets/logo.png" alt=""></i>Settings</div>
+    <input id="find" type="text" placeholder="Search settings   ( / )" autocomplete="off" spellcheck="false" aria-label="Search settings">
+    <nav id="nav" role="tablist" aria-label="Sections"></nav>
+    <div class="ver" id="ver"></div>
+  </aside>
+  <main><h2 id="ptitle"></h2><div id="body"></div></main>
+</div></div>
+<script src="kbd.js"></script>
 <script>
-  const E = { ddg:'https://duckduckgo.com/?q=', g:'https://www.google.com/search?q=', b:'https://search.brave.com/search?q=' };
-  const F = [
-    ['name', 'Your name', 'text'],
-    ['layout', 'Layout', 'seg', [['keyboard','Keyboard only'],['top','Top'],['left','Left'],['right','Right']]],
-    ['theme', 'Theme', 'seg', [['system','Auto'],['light','Light'],['dark','Dark']]],
-    ['accent', 'Accent', 'color', ['#7c8cff','#ff7aa8','#4ade80','#fbbf24','#38bdf8','#c084fc']],
-    ['anim', 'Animations', 'toggle'],
-    ['engine', 'Search', 'seg', [[E.ddg,'DuckDuckGo'],[E.g,'Google'],[E.b,'Brave']]],
-    ['startup', 'On startup', 'seg', [['home','Home'],['restore','Restore tabs'],['page','Page']]],
-    ['startPage', 'Start page', 'text', { ph: 'https://…', max: 500, when: s => s.startup === 'page' }],
-    ['homepage', 'Homepage for new tabs', 'text', { ph: 'blank = built-in page', max: 500 }],
-    ['engineCustom', 'Custom search', 'text', { ph: 'https://example.com/?q=%s', max: 300 }],
-    ['zoom', 'Page zoom', 'seg', [[0,'100%'],[0.5,'110%'],[1,'120%'],[2,'145%']]],
-    ['spellcheck', 'Spellcheck (downloads dictionaries)', 'toggle'],
-    ['', 'Downloads', 'head'],
-    ['downloadDir', 'Download folder', 'text', { ph: 'Default: your Downloads folder', max: 500 }],
-    ['', 'Pick a folder', 'btn', ['pickdir', 'Choose…']],
-    ['askDownload', 'Ask where to save each file', 'toggle'],
-    ['', 'Downloads list', 'btn', ['downloads', 'Open (Ctrl+J)']],
-    ['', 'Performance', 'head'],
-    ['discardAfter', 'Sleep inactive tabs after', 'seg', [[0,'Never'],[10,'10 min'],[30,'30 min'],[60,'1 h']]],
-    ['', 'Memory and CPU per tab', 'btn', ['tasks', 'Open (Shift+Esc)']],
-    ['', 'Network', 'head'],
-    ['doh', 'Encrypted DNS (DoH)', 'seg', [['off','Off'],['automatic','Auto'],['secure','Always']]],
-    ['dohTemplate', 'DoH server', 'text', { ph: 'https://cloudflare-dns.com/dns-query', max: 300 }],
-    ['proxy', 'Proxy', 'text', { ph: 'socks5://127.0.0.1:9050   (blank = system)', max: 200 }],
-    ['', 'Privacy', 'head'],
-    ['fingerprint', 'Reduce fingerprinting (new tabs)', 'toggle'],
-    ['', 'What sites asked for, permissions, clear data', 'btn', ['privacy', 'Dashboard (Ctrl+Shift+Y)']],
-    ['blockTrackers', 'Block trackers & ads', 'toggle'],
-    ['blockCookies', 'Block third-party cookies', 'toggle'],
-    ['stripParams', 'Strip tracking from links', 'toggle'],
-    ['httpsOnly', 'HTTPS only', 'toggle'],
-    ['saveHistory', 'Save browsing history', 'toggle'],
-    ['saveSearches', 'Save search history', 'toggle'],
-    ['', 'Browse or delete history', 'btn', ['history', 'Open (Ctrl+H)']],
-    ['', 'Organise bookmarks', 'btn', ['bookmarks', 'Open (Ctrl+Shift+O)']],
-    ['wipe', 'Clear everything on exit', 'toggle'],
-    ['', 'Reset all settings (keeps your data)', 'btn', ['reset', 'Reset']],
+  const $ = id => document.getElementById(id);
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ico = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const plat = api.platform, mac = plat === 'darwin';
+  const E = { ddg: 'https://duckduckgo.com/?q=', g: 'https://www.google.com/search?q=', b: 'https://search.brave.com/search?q=' };
+  const R = (k, label, type, opts, desc) => ({ k, label, type, opts, desc });
+  const tog = (k, label, desc) => R(k, label, 'toggle', null, desc);
+  const btn = (label, ev, text, desc) => R('', label, 'btn', [ev, text], desc);
+  const keys = (label, combos, desc) => R('', label, 'keys', combos, desc);
+
+  const SECTIONS = [
+    { id: 'general', label: 'General', icon: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', groups: [
+      ['Startup', [R('startup', 'When the app opens', 'seg', [['home', 'Home'], ['restore', 'Restore tabs'], ['page', 'A page']], 'Restored tabs stay asleep until you open them.'),
+                   R('startPage', 'Start page', 'text', { ph: 'https://…', max: 500, when: s => s.startup === 'page' }),
+                   R('homepage', 'New tab page', 'text', { ph: 'Blank = the built-in page', max: 500 }, 'Used for new tabs and empty submissions.')]],
+      ['Search', [R('engine', 'Search engine', 'seg', [[E.ddg, 'DuckDuckGo'], [E.g, 'Google'], [E.b, 'Brave']]),
+                  R('engineCustom', 'Custom search', 'text', { ph: 'https://example.com/?q=%s', max: 300 }, 'Overrides the choice above. Put %s where the search text goes.')]],
+      ['Pages', [R('zoom', 'Default page zoom', 'seg', [[0, '100%'], [0.5, '110%'], [1, '120%'], [2, '145%']]),
+                 tog('spellcheck', 'Spellcheck', 'Off by default: turning it on downloads dictionaries from Google.')]],
+      ['You', [R('name', 'Your name', 'text', { ph: 'Shown on the home page', max: 40 })]]] },
+    { id: 'appearance', label: 'Appearance', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>', groups: [
+      ['Look', [R('layout', 'Layout', 'seg', [['keyboard', 'Keyboard only'], ['top', 'Top'], ['left', 'Left'], ['right', 'Right']], 'The bar holds Back, Forward, Reload and your tabs. “Keyboard only” hides it; use the shortcuts, or open the command bar to switch tabs.'),
+                R('theme', 'Theme', 'seg', [['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]),
+                R('accent', 'Accent colour', 'color', ['#7c8cff', '#ff7aa8', '#4ade80', '#fbbf24', '#38bdf8', '#c084fc']),
+                tog('anim', 'Animations', 'Soft transitions and the card lift. Turn off for a static interface.')]],
+      ['Home page', [R('wallpaper', 'Background', 'seg', [['waves', 'Waves'], ['sky', 'Sky'], ['sand', 'Sand'], ['mint', 'Mint']], 'Also on the home page itself: the picture button, bottom right.'),
+                     btn('Your own picture', 'pickwallpaper', 'Choose an image…', 'PNG, JPG, WebP or GIF up to 15 MB. It is copied into the app’s data folder.')]]] },
+    { id: 'privacy', label: 'Privacy & security', icon: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', groups: [
+      ['Protection', [tog('blockTrackers', 'Block trackers and ads', 'Third-party requests to known tracking domains are cancelled.'),
+                      tog('blockCookies', 'Block third-party cookies', 'Cookies are neither sent to nor accepted from other sites.'),
+                      tog('stripParams', 'Clean tracking links', 'Removes utm_*, fbclid, gclid and similar from addresses.'),
+                      tog('httpsOnly', 'HTTPS first', 'Upgrades http:// links. Bad certificates can never be bypassed.'),
+                      tog('fingerprint', 'Reduce fingerprinting', 'Applies to new tabs. Normalises cores, language, screen size, canvas and GPU strings.')]],
+      ['What is saved', [tog('saveHistory', 'Save browsing history'), tog('saveSearches', 'Save search history'),
+                         tog('wipe', 'Clear everything on exit', 'Deletes history, searches, downloads list, session, permissions, cookies and cache. Bookmarks and settings are kept.')]],
+      ['Tools', [btn('Privacy dashboard', 'privacy', 'Open (Ctrl+Shift+Y)', 'What each site asked for versus what was blocked, permissions, clear data.'),
+                 btn('History', 'history', 'Open (Ctrl+H)'), btn('Bookmarks', 'bookmarks', 'Open (Ctrl+Shift+O)')]]] },
+    { id: 'downloads', label: 'Downloads', icon: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', groups: [
+      ['Where', [R('downloadDir', 'Download folder', 'text', { ph: 'Default: your Downloads folder', max: 500 }), btn('Choose a folder', 'pickdir', 'Choose…'),
+                 tog('askDownload', 'Ask where to save each file')]],
+      ['Manage', [btn('Downloads', 'downloads', 'Open (Ctrl+J)', 'Progress, pause, open and show in folder.')]]] },
+    { id: 'performance', label: 'Performance', icon: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', groups: [
+      ['Memory', [R('discardAfter', 'Put inactive tabs to sleep after', 'seg', [[0, 'Never'], [10, '10 min'], [30, '30 min'], [60, '1 hour']], 'Never while playing sound, loading, or recently used. A sleeping tab reloads when you open it.'),
+                  btn('Task manager', 'tasks', 'Open (Shift+Esc)', 'Memory and CPU per tab, with a Sleep button.')]]] },
+    { id: 'network', label: 'Network', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', groups: [
+      ['DNS', [R('doh', 'Encrypted DNS (DoH)', 'seg', [['off', 'Off'], ['automatic', 'Automatic'], ['secure', 'Always']], '“Always” fails closed: sites will not load if the DNS server is unreachable.'),
+               R('dohTemplate', 'DNS server', 'text', { ph: 'https://cloudflare-dns.com/dns-query', max: 300 })]],
+      ['Proxy', [R('proxy', 'Proxy server', 'text', { ph: 'socks5://127.0.0.1:9050', max: 200 }, 'Blank uses the system settings. Applies to every tab and container.')]]] },
+    { id: 'shortcuts', label: 'Shortcuts', icon: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>', groups: [
+      ['Shortcut key', [R('modKey', 'Main key for shortcuts', 'seg', [['auto', 'Auto'], ['ctrl', mac ? '⌃ Control' : 'Ctrl'], ['super', mac ? '⌘ Command' : plat === 'win32' ? 'Win key' : 'Super key']],
+                         'Auto is ⌘ on macOS and Ctrl elsewhere. Windows and Linux reserve many Super combinations; if one does not respond, choose Ctrl.')]],
+      ['Navigate', [keys('Back', ['Alt+←', 'Ctrl+['], 'Also the mouse back button' + (mac ? ', ⌘+← and a two-finger swipe.' : ' and, on Windows, the browser-back key.')), keys('Forward', ['Alt+→', 'Ctrl+]']),
+                    keys('Reload', ['Ctrl+R', 'F5'], 'Add Shift to skip the cache.'), keys('Stop loading', ['Esc']), keys('Address and search', ['Ctrl+L'], 'On a web page this opens the command bar; on the home page it focuses the big search bar.'), keys('Command bar anywhere', ['Ctrl+K'], 'Type to search, open a site, or switch tabs.'),
+                    keys('Find on page', ['Ctrl+F'], 'Then F3 / Shift+F3 for next and previous.')]],
+      ['Tabs', [keys('New tab', ['Ctrl+T']), keys('Close tab', ['Ctrl+W']), keys('Reopen closed tab', ['Ctrl+Shift+T']), keys('Next / previous tab', ['Ctrl+Tab', 'Ctrl+Shift+Tab']),
+                keys('Jump to tab', ['Ctrl+1…9']), keys('Pin / unpin', ['Ctrl+Shift+P']), keys('Mute / unmute', ['Ctrl+Shift+M']), keys('Duplicate', ['Ctrl+Shift+D']), keys('Move tab', ['Ctrl+Shift+PgUp', 'Ctrl+Shift+PgDn'])]],
+      ['Panels', [keys('History', ['Ctrl+H']), keys('Bookmarks', ['Ctrl+Shift+O']), keys('Bookmark this page', ['Ctrl+D']), keys('Downloads', ['Ctrl+J']), keys('Privacy dashboard', ['Ctrl+Shift+Y']),
+                  keys('Task manager', ['Shift+Esc']), keys('Settings', ['Ctrl+,']), keys('All shortcuts', ['Ctrl+/'])]],
+      ['Page', [keys('Zoom in / out / reset', ['Ctrl+=', 'Ctrl+−', 'Ctrl+0']), keys('Print', ['Ctrl+P']), keys('Save page', ['Ctrl+S']), keys('Developer tools', ['F12', 'Ctrl+Shift+I']), keys('Full screen', ['F11']), keys('Switch layout', ['Ctrl+B'])]],
+      ['Privacy', [keys('Private tab', ['Ctrl+Shift+N']), keys('Container tab', ['Ctrl+Shift+E']), keys('Clear browsing data', ['Ctrl+Shift+Delete'])]]] },
+    { id: 'data', label: 'Data & reset', icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', groups: [
+      ['Your data', [btn('Clear browsing data', 'privacy', 'Choose what to clear…', 'History, searches, downloads list, cookies, cache and permissions, by time range.'), btn('Bookmarks', 'bookmarks', 'Open (Ctrl+Shift+O)', 'Import and export as a standard HTML file.')]],
+      ['Reset', [btn('Reset all settings', 'reset', 'Reset', 'Restores defaults. Your bookmarks, history and downloads are not touched.')]]] },
+    { id: 'about', label: 'About', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>', groups: [['', [R('', '', 'about')]]] },
   ];
+
   const set = (k, v) => api.send('set', { [k]: v });
-  const ups = []; let built = false, timer;
-  function build() {
-    for (const [k, label, type, opts] of F) {
-      const row = document.createElement('div'); row.className = 'row';
-      if (type === 'head') { row.className = 'hd'; row.textContent = label; document.getElementById('f').append(row); continue; }
-      const l = document.createElement('label'); l.textContent = label; row.append(l);
-      let el;
-      if (type === 'btn') {
-        el = document.createElement('button'); el.className = 'bt'; el.textContent = opts[1]; el.onclick = () => api.send(opts[0]);
-      } else if (type === 'text') {
-        const o = opts || { ph: 'What should we call you?', max: 40 };
-        el = document.createElement('input'); el.type = 'text'; el.placeholder = o.ph; el.maxLength = o.max;
-        el.oninput = () => { clearTimeout(timer); timer = setTimeout(() => set(k, el.value.trim()), 450); };
-        ups.push(s => { if (document.activeElement !== el) el.value = s[k]; row.style.display = o.when && !o.when(s) ? 'none' : ''; });
-      } else if (type === 'toggle') {
-        el = document.createElement('div'); el.className = 'tg'; el.onclick = () => set(k, !el.classList.contains('on'));
-        ups.push(s => el.classList.toggle('on', s[k]));
-      } else {
-        el = document.createElement('div'); el.className = 'seg';
-        const bs = opts.map(o => {
-          const b = document.createElement('button'); const v = type === 'color' ? o : o[0];
-          if (type === 'color') { b.className = 'sw'; b.style.background = o; } else b.textContent = o[1];
-          b.onclick = () => set(k, v); b.dataset.v = v; el.append(b); return b;
-        });
-        ups.push(s => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(s[k]))));
-      }
-      row.append(el); document.getElementById('f').append(row);
+  const ups = []; let built = false, timer, cur = 'general', S = null;
+  function mkRow(r) {
+    const row = mk('div', 'sr'); row.dataset.text = (r.label + ' ' + (r.desc || '')).toLowerCase();
+    if (r.type === 'about') {
+      row.style.display = 'block'; row.innerHTML = '<div class="about"><div class="logo"><img src="assets/logo.png" alt=""></div><h3>Minimalist-Browser</h3><div class="by">by Privosafe</div><p class="mut" id="abv"></p><p class="mut" id="abi"></p></div>';
+      ups.push((s, x) => { $('abv').textContent = 'Version ' + x.ver; $('abi').textContent = `${x.blocked} blocked this session · ${x.bl.toLocaleString()} tracker domains · ${x.eng === 'rust' ? 'Rust engine' : 'JS engine'} · no telemetry`; }); return row;
     }
+    const lab = mk('div', 'lab'); lab.append(mk('b', '', r.label)); if (r.desc) lab.append(mk('span', 'desc', r.desc));
+    const ctrl = mk('div', 'ctrl'); let el;
+    if (r.type === 'btn') {
+      el = mk('button', 'bt'); el.onclick = () => api.send(r.opts[0]); ups.push(() => { el.textContent = K(r.opts[1]); }); ctrl.append(el);
+    } else if (r.type === 'text') {
+      const o = r.opts; el = mk('input'); el.type = 'text'; el.placeholder = o.ph; el.maxLength = o.max; el.setAttribute('aria-label', r.label);
+      el.oninput = () => { clearTimeout(timer); timer = setTimeout(() => set(r.k, el.value.trim()), 450); };
+      ups.push(s => { if (document.activeElement !== el) el.value = s[r.k]; row.classList.toggle('nw', !!(o.when && !o.when(s))); }); ctrl.append(el);
+    } else if (r.type === 'toggle') {
+      el = mk('div', 'tg'); el.tabIndex = 0; el.setAttribute('role', 'switch'); el.setAttribute('aria-label', r.label);
+      const flip = () => set(r.k, !el.classList.contains('on')); el.onclick = flip; el.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } };
+      ups.push(s => { el.classList.toggle('on', !!s[r.k]); el.setAttribute('aria-checked', !!s[r.k]); }); ctrl.append(el);
+    } else if (r.type === 'keys') {
+      el = mk('div', 'keys'); r.opts.forEach((c, i) => { if (i) el.append(mk('span', 'or', 'or')); const cb = mk('span', 'combo'); c.split('+').forEach(p => { const k = mk('kbd'); k.dataset.k = p; cb.append(k); }); el.append(cb); }); ctrl.append(el);
+    } else { // seg / color
+      el = mk('div', r.type === 'color' ? 'sws' : 'seg'); if (r.type === 'color') el.style.cssText = 'display:flex;gap:12px;padding:6px';
+      const bs = r.opts.map(o => { const b = mk('button'); const v = r.type === 'color' ? o : o[0]; if (r.type === 'color') { b.className = 'sw'; b.style.background = o; b.setAttribute('aria-label', 'Accent ' + o); } else b.textContent = o[1]; b.onclick = () => set(r.k, v); b.dataset.v = v; el.append(b); return b; });
+      ups.push(s => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(s[r.k])))); ctrl.append(el);
+    }
+    row.append(lab, ctrl); return row;
   }
-  api.onState(({ s, shot, blocked, eng, bl }) => {
-    document.getElementById('info').textContent = `${blocked} blocked this session · ${bl.toLocaleString()} tracker domains · ${eng === 'rust' ? 'Rust engine' : 'JS fallback (run npm run build:native)'}`;
-    document.documentElement.style.setProperty('--ac', s.accent);
-    document.body.classList.toggle('noanim', !s.anim);
-    if (shot !== undefined) {
-      document.getElementById('bg').style.backgroundImage = shot ? `url(${shot})` : '';
-      const c = document.getElementById('card'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
-    }
-    if (!built) { build(); built = true; }
-    ups.forEach(f => f(s));
+  function build() {
+    $('nav').replaceChildren(...SECTIONS.map(sec => { const b = mk('button', 'navb'); b.setAttribute('role', 'tab'); b.dataset.id = sec.id; b.innerHTML = ico(sec.icon); b.append(document.createTextNode(sec.label)); b.onclick = () => { $('find').value = ''; cur = sec.id; view(); }; return b; }));
+    $('body').replaceChildren(...SECTIONS.map(sec => {
+      const s = mk('section'); s.dataset.id = sec.id;
+      for (const [title, rows] of sec.groups) { if (title) s.append(mk('div', 'gt', title)); const g = mk('div', 'group'); rows.forEach(r => g.append(mkRow(r))); s.append(g); }
+      return s;
+    }));
+  }
+  function view() {
+    const q = $('find').value.trim().toLowerCase(), secs = {};
+    SECTIONS.forEach(x => { secs[x.id] = x; });
+    document.querySelectorAll('section').forEach(sec => {
+      let any = false;
+      sec.querySelectorAll('.group').forEach(g => {
+        let gany = false; g.querySelectorAll('.sr').forEach(r => { const ok = !q || r.dataset.text.includes(q); r.hidden = !ok; if (ok) gany = true; });
+        g.hidden = !gany; if (g.previousElementSibling && g.previousElementSibling.className === 'gt') g.previousElementSibling.hidden = !gany; if (gany) any = true;
+      });
+      sec.hidden = q ? !any : sec.dataset.id !== cur;
+    });
+    document.querySelectorAll('.navb').forEach(b => { const on = !q && b.dataset.id === cur; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    $('ptitle').textContent = q ? 'Search results' : secs[cur].label;
+    $('body').scrollTop = 0;
+  }
+  $('find').oninput = view;
+  document.addEventListener('keydown', e => {
+    const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+    if (e.key === '/' && !typing) { e.preventDefault(); $('find').focus(); $('find').select(); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement.classList.contains('navb')) { e.preventDefault(); const n = [...document.querySelectorAll('.navb')], i = n.indexOf(document.activeElement); const t = n[(i + (e.key === 'ArrowDown' ? 1 : n.length - 1)) % n.length]; t.focus(); t.click(); }
   });
-  document.onmousedown = e => { if (!document.getElementById('card').contains(e.target)) api.send('closeSettings'); };
+  api.onState(({ s, shot, blocked, eng, bl, ver, arg }) => {
+    S = s; document.documentElement.style.setProperty('--ac', s.accent); document.body.classList.toggle('noanim', !s.anim);
+    if (!built) { build(); built = true; }
+    setMod(s.modKey); ups.forEach(f => f(s, { blocked, eng, bl, ver }));
+    $('ver').textContent = 'Version ' + ver + ' · by Privosafe';
+    if (shot !== undefined) {
+      $('bg').style.backgroundImage = shot ? `url(${shot})` : '';
+      const c = $('card'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
+      $('find').value = ''; if (arg && arg.section) cur = arg.section; view();
+    }
+  });
+  document.onmousedown = e => { if (!$('card').contains(e.target)) api.send('closeSettings'); };
 </script>

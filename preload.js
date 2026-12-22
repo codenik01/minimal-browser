@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld('api', {
   on: f => ipcRenderer.on('open', (_, d) => f(d)),
   go: (t, n) => ipcRenderer.send('go', t, n),
   tab: i => ipcRenderer.send('tab', i),
+  platform: process.platform,
   suggest: t => ipcRenderer.invoke('suggest', t),
   history: t => ipcRenderer.invoke('suggest-list', t),
   hist: (op, ...a) => ipcRenderer.invoke('hist:' + op, ...a),

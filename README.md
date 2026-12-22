@@ -22,6 +22,7 @@ Release notes and roadmap: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 **Performance:** per-tab processes (Chromium) · lazy-loaded restored tabs · inactive tabs sleep after N minutes (not while playing, loading, being debugged or recently used) · task manager (Shift+Esc) · Rust hot paths.
 
 ## Shortcuts (Ctrl+/ shows them all)
+The main key is **Ctrl** (⌘ on macOS). Prefer Super (Win key / ⌘)? Settings → Shortcuts → *Main key*; every label in the app follows your choice.
 `Ctrl+L` command bar · `Ctrl+T` new tab · `Ctrl+W` close · `Ctrl+Shift+T` reopen · `Ctrl+H` history · `Ctrl+D` bookmark · `Ctrl+Shift+O` bookmarks · `Ctrl+J` downloads · `Ctrl+Shift+Y` privacy dashboard · `Ctrl+Shift+Delete` clear data · `Ctrl+Shift+N` private tab · `Ctrl+Shift+E` container tab · `Ctrl+Shift+P/M/D` pin / mute / duplicate · `Ctrl+Shift+PgUp/PgDn` move tab · `Shift+Esc` task manager · `Ctrl+P` print · `Ctrl+S` save · `Ctrl+,` settings · `Ctrl+B` layout · `F12` DevTools.
 
 ## Where data lives (plain text, not encrypted)
