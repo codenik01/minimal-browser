@@ -1,6 +1,24 @@
-# Minimalist-Browser
+<p align="center"><img src="assets/logo.png" alt="Minimalist Browser logo" width="128"></p>
 
-A small, keyboard-first, privacy-first browser on Electron (Chromium). No telemetry, no accounts, no ads, no feed.
+<h1 align="center">Minimalist Browser</h1>
+<p align="center"><b>Less noise. More control.</b><br>A small, keyboard-first, privacy-focused browser by PrivoSafe.</p>
+
+> [!IMPORTANT]
+> **We are a small team of builders.** There may still be thousands of mistakes in this project. We accept that, and we will fix them as soon as we can. Please [report what you find](https://github.com/codenik01/minimal-browser/issues). This browser has not had an independent security audit.
+
+## Screenshots
+
+![Home screen](docs/screenshots/home.png)
+![Split screen](docs/screenshots/split-screen.png)
+![Privacy dashboard](docs/screenshots/privacy-dashboard.png)
+
+## Download
+
+Get the latest build from [Releases](https://github.com/codenik01/minimal-browser/releases). macOS is available, Windows is a prerelease and Android is coming soon.
+
+## Build from source
+
+No telemetry, no accounts, no ads, no feed.
 The one background request is an update check against GitHub at start-up (turn it off in Settings → General).
 
 ```
@@ -8,19 +26,15 @@ npm install
 npm run build:native     # optional, needs Rust (https://rustup.rs): fast tracker matching. Without it a JS twin is used.
 npm start
 npm run dist             # installers: AppImage+deb (Linux), NSIS+portable (Windows), dmg (macOS)
-npm test                 # 69 unit tests;  end-to-end: see test/electron/
+npm test                 # unit tests;  end-to-end: see test/electron/
 ```
 Release notes and roadmap: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 **Portable mode:** create a file named `portable.flag` next to the app (or set `MINIMAL_DATA_DIR`) and all data lives in `./data`.
 
-<<<<<<< Updated upstream
-## WHAT IS DOES
-=======
 ## What it does
 **Split screen:** up to 4 tabs tiled with animated transitions (`Ctrl+\`), focus / swap / resize from the keyboard.
 
->>>>>>> Stashed changes
 **Browsing:** command bar with search, type-ahead (`you` + Tab opens youtube.com) and suggestions from tabs, bookmarks, history and past searches · default / custom search engine · separate **Pages** and **Searches** history · bookmarks with folders, search, HTML import/export · tabs: pin, duplicate (keeps back/forward), mute + ♪ indicator, drag or keyboard reorder, sleeping tabs · recently closed + session restore (Home / Restore / fixed page) · downloads manager (progress, pause, cancel, open, show in folder, history, location) · find with match count · zoom · fullscreen · print · save page (HTML/PDF) · right-click Inspect Element · DevTools (F12 / Ctrl+Shift+I) · error, offline and crash pages · private tabs.
 
 **Privacy (all local):** tracker blocking (90k domains, third-party only) · third-party cookie blocking · tracking-parameter stripping · HTTPS-first with a fallback page · certificate errors are never bypassable · phishing-site warning (190k domains) and dangerous-download warnings/blocks · Global Privacy Control + DNT · cross-site Referer trimmed · WebRTC local-IP hiding · per-site permissions (camera, mic, location, notifications, clipboard) that always ask, with *block / block always / allow 1 hour / allow always*, kept per container · containers (Work / Shopping / Banking: separate cookies and logins) · private tabs (in-memory, nothing recorded, storage erased when the last one closes) · fingerprint reduction · per-site auto-clear on exit · your own block list · encrypted DNS (DoH) · proxy · **local privacy audit** (what each site requested vs what was blocked) · clear data by category · "clear everything on exit".
@@ -42,7 +56,8 @@ The main key is **Ctrl** (⌘ on macOS). Prefer Super (Win key / ⌘)? Settings 
 - Time-range clearing applies to history, searches and downloads; cookies, site data and cache are always cleared completely.
 - Sleeping a tab discards its page state (scroll, unsent form text, back/forward); it reloads the URL when opened.
 - Settings → Spellcheck downloads dictionaries from Google when switched on; it is off by default.
-- Tested on **Linux x64** (Electron 45, headless X). Windows and macOS builds are configured but untested; installers are unsigned. DoH, geolocation, printing and real audio hardware were not exercised end to end.
+- **Testing:** automated testing has mainly been on **Linux x64**. macOS and Windows have had less coverage, and installers are not code-signed yet. DoH, geolocation, printing and real audio hardware were not exercised end to end.
+- **Passkeys** are not fully supported.
 
 ## Profiles
 
@@ -61,3 +76,7 @@ Use the button at the top right of the home screen. Personal, Work and Study are
 3. Build: `npm run dist -- --mac --arm64 --x64` and `npm run dist -- --win --x64`.
 4. `npm run release:sign`
 5. Publish a GitHub release tagged `v<version>` with `dist/update.json`, the files it lists, and your DMGs.
+
+## License
+
+MIT
